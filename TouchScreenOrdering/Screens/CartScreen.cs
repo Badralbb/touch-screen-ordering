@@ -28,10 +28,11 @@ internal sealed class CartScreen : ScreenBase
 
         // Totals + actions
         this.Box(0, 1543, 1080, 2, Divider);
+        this.Box(40, 1562, 1000, 180, Page, 32);
         var rowFont = Body(28);
         this.Label("Subtotal", rowFont, Muted, 64, 1594, 400);
         _subtotal = this.Label("", rowFont, Muted, 616, 1594, 400, StringAlignment.Far);
-        this.Label("Tax [YOUR RATE]", rowFont, Muted, 64, 1640, 400);
+        this.Label($"Tax ({AppState.TaxRate * 100:0.##}%)", rowFont, Muted, 64, 1640, 400);
         _tax = this.Label("", rowFont, Muted, 616, 1640, 400, StringAlignment.Far);
         var totalFont = Body(44, 800);
         this.Label("Total", totalFont, Ink, 64, 1704, 400);
@@ -43,7 +44,7 @@ internal sealed class CartScreen : ScreenBase
             .IconText(null, 0, 0, "Add more", moreFont, Ink, 0);
 
         float px = 64 + mw + 24;
-        _payButton = this.Button(px, 1760, 1016 - px, 112, Accent, 56, () => Kiosk.Go(ScreenId.Payment));
+        _payButton = this.Button(px, 1760, 1016 - px, 112, Accent, 56, () => Kiosk.Go(ScreenId.Payment)).Raised(2);
         _payButton.IconText(Glyph.ArrowRight, 36, 2.5f, "Go to payment", Body(34, 700), White, 16, iconAfter: true);
 
         BuildList();
@@ -61,8 +62,8 @@ internal sealed class CartScreen : ScreenBase
             var line = lines[i];
             float y = 32 + i * LinePitch;
 
-            c.Box(64, y + 24, 152, 152, Surface, 28);
-            c.Icon(Glyph.Image, 118, y + 78, 44, Subtle, 1.5f);
+            var lineDish = Catalog.FindDish(line.DishId);
+            c.Art(lineDish != null ? FoodArt.CategoryOf(lineDish) : "popular", 64, y + 24, 152, 152, 60, radius: 28);
 
             c.Label(line.Name, Body(32, 700), Ink, 244, y + 61, 540);
             c.Label(line.Detail, Body(24), Muted, 244, y + 103, 540);
@@ -96,8 +97,8 @@ internal sealed class CartScreen : ScreenBase
         for (int i = 0; i < Catalog.UpsellIds.Count; i++)
         {
             var dish = Catalog.Dish(Catalog.UpsellIds[i]);
-            var card = c.Button(64 + i * 324, sy + 59, 304, 295, White, 28, () => AddUpsell(dish), Border, 2);
-            card.ClippedBox(0, 0, 304, 160, Surface);
+            var card = c.Button(64 + i * 324, sy + 59, 304, 295, White, 28, () => AddUpsell(dish), Divider, 2).Raised(1);
+            card.Art(FoodArt.CategoryOf(dish), 0, 0, 304, 160, 64, clipToTile: true);
             card.Label(dish.Name, Body(26, 700), Ink, 24, 187.5f, 256);
             card.Label(Money.Format(dish.Price), Body(24), Muted, 24, 243, 160);
             card.Box(224, 215, 56, 56, Accent, 28);
@@ -138,7 +139,7 @@ internal sealed class CartScreen : ScreenBase
     private void AddUpsell(Dish dish)
     {
         State.EditingLine = null;
-        State.AddToCart(dish, "regular", [], 1);
+        State.AddToCart(dish, Catalog.DefaultSizeId, [], 1);
         Rebuild();
     }
 

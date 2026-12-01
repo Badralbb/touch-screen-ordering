@@ -15,6 +15,8 @@ internal sealed class DoneScreen : ScreenBase
 
     public DoneScreen(KioskContext kiosk) : base(kiosk, Ink)
     {
+        this.Box(400, 160, 280, 280, Color.FromArgb(28, Accent), 140);
+        this.Box(420, 180, 240, 240, Color.FromArgb(48, Accent), 120);
         this.Box(440, 200, 200, 200, Accent, 100);
         this.Icon(Glyph.Check, 484, 244, 112, White, 2.5f);
         this.Label("Thank you!", Display(96), White, 64, 522, 952, StringAlignment.Center);
@@ -25,8 +27,8 @@ internal sealed class DoneScreen : ScreenBase
         card.Label(State.LastOrderNumber.ToString(), Display(240), Accent, 0, 236, 952, StringAlignment.Center);
         card.Label("Watch the screen — we'll call your number when it's ready", Body(28), Muted, 0, 389, 952,
             StringAlignment.Center);
-        InfoBox(card, 64, "Estimated wait", "[X] min");
-        InfoBox(card, 486, "Paid", Money.Format(State.LastPaid));
+        InfoBox(card, 64, "Estimated wait", "[X] min", Glyph.Clock);
+        InfoBox(card, 486, "Paid", Money.Format(State.LastPaid), Glyph.Card);
 
         this.Label("Please take your receipt from the printer below", Body(28), OnDarkMuted, 64, 1450, 952,
             StringAlignment.Center);
@@ -47,11 +49,13 @@ internal sealed class DoneScreen : ScreenBase
         _timer.Start();
     }
 
-    private static void InfoBox(Tile card, float x, string label, string value)
+    private static void InfoBox(Tile card, float x, string label, string value, Glyph glyph)
     {
-        card.Box(x, 454, 402, 133, Surface, 28);
-        card.Label(label, Body(22), Muted, x + 32, 495.5f, 340);
-        card.Label(value, Body(36, 700), Ink, x + 32, 537, 340);
+        card.Box(x, 454, 402, 133, Page, 28);
+        card.Box(x + 28, 482, 76, 76, AccentSoft, 22);
+        card.Icon(glyph, x + 46, 500, 40, AccentDark, 2f);
+        card.Label(label, Body(22), Muted, x + 128, 495.5f, 260);
+        card.Label(value, Body(36, 700), Ink, x + 128, 537, 260);
     }
 
     private void UpdateCountdown()

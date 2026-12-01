@@ -3,16 +3,15 @@ namespace TouchScreenOrdering.Models;
 /// <summary>Everything the kiosk remembers during one customer's order.</summary>
 internal sealed class AppState
 {
-    /// <summary>Placeholder rate — the design shows "Tax [YOUR RATE]".</summary>
-    public const decimal TaxRate = 0.10m;
+    /// <summary>Tax rate as a fraction, from the database Settings table.</summary>
+    public static decimal TaxRate => Catalog.TaxRate;
 
     public DineOption Dine { get; set; } = DineOption.EatHere;
     public List<CartLine> Cart { get; } = new();
-    public string ActiveCategory { get; set; } = "popular";
+    public string ActiveCategory { get; set; } = Catalog.DefaultCategoryId;
     public Dish? CurrentDish { get; set; }
     public CartLine? EditingLine { get; set; }
 
-    public int NextOrderNumber { get; private set; } = 127;
     public int LastOrderNumber { get; private set; }
     public decimal LastPaid { get; private set; }
     public string LastPaymentMethod { get; private set; } = "";
@@ -34,6 +33,7 @@ internal sealed class AppState
             DishId = lemonade.Id,
             Name = lemonade.Name,
             Detail = "Regular · Less ice",
+            SizeId = "regular",
             UnitPrice = lemonade.Price,
             Qty = 2,
         });
@@ -43,7 +43,7 @@ internal sealed class AppState
     {
         Cart.Clear();
         Dine = DineOption.EatHere;
-        ActiveCategory = "popular";
+        ActiveCategory = Catalog.DefaultCategoryId;
         CurrentDish = null;
         EditingLine = null;
     }
@@ -91,9 +91,10 @@ internal sealed class AppState
             Cart.Add(line);
     }
 
-    public void PlaceOrder(string paymentMethod)
+    /// <summary>Marks the order as placed. <paramref name="orderNumber"/> comes from the database.</summary>
+    public void PlaceOrder(string paymentMethod, int orderNumber)
     {
-        LastOrderNumber = NextOrderNumber++;
+        LastOrderNumber = orderNumber;
         LastPaid = Total;
         LastPaymentMethod = paymentMethod;
         Cart.Clear();

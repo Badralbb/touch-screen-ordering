@@ -19,6 +19,14 @@ internal enum Glyph
     Card,
     Qr,
     Cash,
+    Burger,
+    Bowl,
+    Fries,
+    Cup,
+    IceCream,
+    Flame,
+    Star,
+    Clock,
 }
 
 /// <summary>
@@ -137,6 +145,94 @@ internal static class Glyphs
                 g.DrawEllipse(pen, 9.5f, 9.5f, 5, 5);
                 g.DrawLine(pen, 6, 12, 6.01f, 12);
                 g.DrawLine(pen, 18, 12, 18.01f, 12);
+                break;
+            case Glyph.Burger:
+            {
+                using var bun = new GraphicsPath();
+                bun.AddArc(3, 3, 18, 14, 180, 180);
+                bun.AddLine(21, 10, 3, 10);
+                bun.CloseFigure();
+                g.DrawPath(pen, bun);
+                Lines(g, pen, 2.5f, 14, 5.5f, 12.8f, 8.5f, 14, 11.5f, 12.8f, 14.5f, 14, 17.5f, 12.8f, 21.5f, 14);
+                Rounded(g, pen, 3, 16.5f, 18, 4.5f, 2.25f);
+                g.DrawLine(pen, 9, 6.5f, 9.6f, 6.2f);
+                g.DrawLine(pen, 12.2f, 5.4f, 12.8f, 5.4f);
+                g.DrawLine(pen, 15, 6.2f, 15.6f, 6.5f);
+                break;
+            }
+            case Glyph.Bowl:
+                g.DrawLine(pen, 2.5f, 11, 21.5f, 11);
+                g.DrawArc(pen, 3.5f, 2.5f, 17, 17, 0, 180);
+                g.DrawLine(pen, 9, 21, 15, 21);
+                g.DrawArc(pen, 6.5f, 6.5f, 6, 8, 200, 140);
+                g.DrawArc(pen, 11.5f, 5, 6, 10, 200, 140);
+                break;
+            case Glyph.Fries:
+            {
+                g.DrawLine(pen, 8, 10, 7, 3);
+                g.DrawLine(pen, 11, 10, 11, 2);
+                g.DrawLine(pen, 14, 10, 14.5f, 3);
+                g.DrawLine(pen, 17, 10, 18, 4.5f);
+                using var box = new GraphicsPath();
+                box.AddLine(4.5f, 10, 19.5f, 10);
+                box.AddLine(19.5f, 10, 17.5f, 22);
+                box.AddLine(17.5f, 22, 6.5f, 22);
+                box.CloseFigure();
+                g.DrawPath(pen, box);
+                g.DrawArc(pen, 9, 12, 6, 4, 0, 180);
+                break;
+            }
+            case Glyph.Cup:
+            {
+                Rounded(g, pen, 4, 5.5f, 16, 3, 1.2f);
+                using var cup = new GraphicsPath();
+                cup.AddLine(5.5f, 8.5f, 18.5f, 8.5f);
+                cup.AddLine(18.5f, 8.5f, 17, 22);
+                cup.AddLine(17, 22, 7, 22);
+                cup.CloseFigure();
+                g.DrawPath(pen, cup);
+                g.DrawLine(pen, 6.3f, 14, 17.7f, 14);
+                Lines(g, pen, 13, 5.5f, 14.5f, 1.5f, 17, 1.5f);
+                break;
+            }
+            case Glyph.IceCream:
+            {
+                using var scoop = new GraphicsPath();
+                scoop.AddArc(6, 2, 12, 12, 160, 220);
+                g.DrawPath(pen, scoop);
+                g.DrawLine(pen, 6.3f, 10.6f, 17.7f, 10.6f);
+                Lines(g, pen, 7.5f, 10.6f, 12, 22, 16.5f, 10.6f);
+                g.DrawLine(pen, 9.5f, 14.5f, 13.5f, 12.5f);
+                break;
+            }
+            case Glyph.Flame:
+            {
+                using var flame = new GraphicsPath();
+                flame.AddBezier(12, 22, 7.5f, 22, 4.5f, 19, 4.5f, 15);
+                flame.AddBezier(4.5f, 15, 4.5f, 10.5f, 8.5f, 8.5f, 9.5f, 2.5f);
+                flame.AddBezier(9.5f, 2.5f, 13.5f, 5, 15, 8, 15, 10);
+                flame.AddBezier(15, 10, 16.5f, 9.5f, 17, 8.5f, 17.5f, 7.5f);
+                flame.AddBezier(17.5f, 7.5f, 19, 9.5f, 19.5f, 12.5f, 19.5f, 15);
+                flame.AddBezier(19.5f, 15, 19.5f, 19, 16.5f, 22, 12, 22);
+                g.DrawPath(pen, flame);
+                g.DrawBezier(pen, 12, 22, 9.5f, 22, 8.5f, 19.5f, 9.5f, 17.5f);
+                break;
+            }
+            case Glyph.Star:
+            {
+                var pts = new PointF[10];
+                for (int i = 0; i < 10; i++)
+                {
+                    double a = -Math.PI / 2 + i * Math.PI / 5;
+                    float rad = i % 2 == 0 ? 10 : 4.4f;
+                    pts[i] = new PointF(12 + rad * (float)Math.Cos(a), 12.8f + rad * (float)Math.Sin(a));
+                }
+                g.DrawPolygon(pen, pts);
+                break;
+            }
+            case Glyph.Clock:
+                g.DrawEllipse(pen, 2, 2, 20, 20);
+                Lines(g, pen, 12, 6.5f, 12, 12, 15.5f, 14);
                 break;
         }
 

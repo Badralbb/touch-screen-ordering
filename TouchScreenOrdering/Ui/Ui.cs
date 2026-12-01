@@ -40,6 +40,14 @@ internal static class Ui
         return parent.Place(tile, x, y, w, h);
     }
 
+    /// <summary>Gives the tile a drop shadow (1 = card, 2 = raised, 3 = floating).</summary>
+    public static Tile Raised(this Tile t, int level = 1)
+    {
+        t.Elevation = level;
+        t.Parent?.Invalidate();
+        return t;
+    }
+
     /// <summary>A single line of text vertically centered on <paramref name="cy"/>.</summary>
     public static TextItem Label(this Tile t, string text, Font font, Color color, float x, float cy, float w,
         StringAlignment align = StringAlignment.Near)
@@ -69,6 +77,28 @@ internal static class Ui
             g.FillRectangle(brush, Theme.RF(x, y, w, h));
             g.Restore(state);
         });
+
+    /// <summary>
+    /// Illustrated food art (see <see cref="FoodArt"/>). With <paramref name="clipToTile"/> the art is
+    /// cut to the tile's rounded shape, e.g. the photo area at the top of a card.
+    /// </summary>
+    public static void Art(this Tile t, string categoryId, float x, float y, float w, float h, float iconSize,
+        float radius = 0, bool clipToTile = false) =>
+        t.Draws.Add(g =>
+        {
+            using var shape = clipToTile ? Draw.RoundRect(new RectangleF(0, 0, t.Width, t.Height), Theme.F(t.Radius)) : null;
+            FoodArt.Paint(g, Theme.RF(x, y, w, h), categoryId, Theme.F(iconSize), shape, Theme.F(radius));
+        });
+
+    /// <summary>A rounded pill with centered text (tags, badges).</summary>
+    public static float Pill(this Tile t, string text, Font font, Color fill, Color color, float x, float y, float h,
+        float padX = 18)
+    {
+        float w = Theme.TextW(text, font) + padX * 2;
+        t.Box(x, y, w, h, fill, h / 2);
+        t.Label(text, font, color, x, y + h / 2, w, StringAlignment.Center);
+        return w;
+    }
 
     public static void Icon(this Tile t, Glyph glyph, float x, float y, float size, Color color, float stroke = 2f) =>
         t.Draws.Add(g => Glyphs.Draw(g, glyph, Theme.RF(x, y, size, size), color, stroke));

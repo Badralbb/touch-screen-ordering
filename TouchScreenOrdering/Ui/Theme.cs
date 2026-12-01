@@ -50,6 +50,21 @@ internal static class Theme
     public static readonly Color CheckOff = Hex(0xB5B2AB);
     public static readonly Color OnDarkMuted = Hex(0xD4D2CC);
     public static readonly Color White = Color.White;
+    public static readonly Color Page = Hex(0xF7F5F1);         // warm canvas behind white cards
+    public static readonly Color AccentBright = Hex(0xEA580C);
+    public static readonly Color ShadowInk = Hex(0x3B2A1E);    // warm shadow tone
+    public static readonly Color Success = Hex(0x15803D);
+
+    /// <summary>Food-art colors per menu category: light and deep gradient stops, and the icon color.</summary>
+    public static (Color Light, Color Deep, Color Ink) Tint(string categoryId) => categoryId switch
+    {
+        "burgers" => (Hex(0xFFEBDC), Hex(0xFBC9A4), Hex(0x9A3412)),
+        "bowls" => (Hex(0xEAF4E0), Hex(0xC5E3AE), Hex(0x3B6D11)),
+        "sides" => (Hex(0xFFF3D6), Hex(0xF8D98F), Hex(0x8A5A0B)),
+        "drinks" => (Hex(0xE2F3F4), Hex(0xAEDDE2), Hex(0x0E5E66)),
+        "desserts" => (Hex(0xFCE8EF), Hex(0xF4BFD1), Hex(0x993556)),
+        _ => (Hex(0xFFE4D2), Hex(0xF7B489), Hex(0x9A3412)),
+    };
 
     private static Color Hex(int rgb) => Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
 

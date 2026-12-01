@@ -19,6 +19,16 @@ internal static class Program
             return;
         }
 
+        if (args.Any(a => a.Equals("--test-db", StringComparison.OrdinalIgnoreCase)))
+        {
+            MessageBox.Show(Db.Test(), "Database connection test");
+            return;
+        }
+
+        // The menu comes from the database (--screenshots above uses the built-in sample menu instead).
+        if (!Data.MenuLoader.LoadAtStartup())
+            return;
+
         bool kiosk = args.Any(a => a.Equals("--kiosk", StringComparison.OrdinalIgnoreCase));
         Application.Run(new MainForm(kiosk));
     }

@@ -38,6 +38,43 @@ internal static class Draw
         g.FillPath(brush, path);
     }
 
+    public static void FillRoundGradient(Graphics g, RectangleF r, float radius, Color from, Color to, float angle)
+    {
+        if (r.Width < 1 || r.Height < 1) return;
+        using var brush = new LinearGradientBrush(r, from, to, angle);
+        using var path = RoundRect(r, radius);
+        g.FillPath(brush, path);
+    }
+
+    /// <summary>
+    /// A soft drop shadow under a rounded rectangle, faked with stacked translucent layers
+    /// (GDI+ has no blur). <paramref name="blur"/> and <paramref name="offsetY"/> are device px.
+    /// </summary>
+    public static void Shadow(Graphics g, RectangleF r, float radius, float blur, float offsetY, int alpha)
+    {
+        int steps = Math.Clamp((int)(blur / 1.5f), 4, 18);
+        int layer = Math.Max(1, alpha / steps);
+        using var brush = new SolidBrush(Color.FromArgb(layer, Theme.ShadowInk));
+        for (int i = 0; i < steps; i++)
+        {
+            float spread = blur * (1f - (float)i / steps) * 0.6f;
+            var s = new RectangleF(r.X - spread, r.Y - spread + offsetY, r.Width + spread * 2, r.Height + spread * 2);
+            using var path = RoundRect(s, radius + spread);
+            g.FillPath(brush, path);
+        }
+    }
+
+    /// <summary>Shadow presets: 1 = resting card, 2 = raised button, 3 = floating panel.</summary>
+    public static void Elevation(Graphics g, RectangleF r, float radius, int level)
+    {
+        switch (level)
+        {
+            case 1: Shadow(g, r, radius, Theme.F(22), Theme.F(6), 34); break;
+            case 2: Shadow(g, r, radius, Theme.F(32), Theme.F(12), 48); break;
+            case >= 3: Shadow(g, r, radius, Theme.F(48), Theme.F(18), 60); break;
+        }
+    }
+
     public static void StrokeRound(Graphics g, RectangleF r, float radius, Color color, float width)
     {
         r.Inflate(-width / 2f, -width / 2f);

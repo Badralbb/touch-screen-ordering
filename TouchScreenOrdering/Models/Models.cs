@@ -31,7 +31,7 @@ internal sealed class CartLine
     public required string Name { get; init; }
     public required string Detail { get; init; }
     public required decimal UnitPrice { get; init; }
-    public string SizeId { get; init; } = "regular";
+    public required string SizeId { get; init; }
     public string[] ExtraIds { get; init; } = [];
     public int Qty { get; set; } = 1;
     public decimal LineTotal => UnitPrice * Qty;

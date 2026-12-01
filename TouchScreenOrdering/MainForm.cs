@@ -25,7 +25,6 @@ internal sealed class MainForm : Form
         StartPosition = FormStartPosition.Manual;
 
         _kiosk.Go = Go;
-        _kiosk.State.SeedSample(); // sample order from the design so every screen has content
 
         ApplyWindowMode(fullScreen);
         Show(ScreenId.Welcome);
@@ -43,6 +42,12 @@ internal sealed class MainForm : Form
     private void Show(ScreenId id)
     {
         _current = id;
+
+        // Back at the start with an empty cart: pick up menu and price changes from the database.
+        if (id == ScreenId.Welcome && IsHandleCreated)
+            Data.MenuLoader.RefreshInBackground(this,
+                () => _current == ScreenId.Welcome && _kiosk.State.Cart.Count == 0);
+
         ScreenBase next = id switch
         {
             ScreenId.Welcome => new WelcomeScreen(_kiosk),
@@ -66,6 +71,8 @@ internal sealed class MainForm : Form
         }
         ResumeLayout();
     }
+
+
 
     private void ApplyWindowMode(bool fullScreen)
     {
@@ -106,13 +113,22 @@ internal sealed class MainForm : Form
 
         void Shot(ScreenId id, Func<ScreenBase> make)
         {
-            using var host = new Form { FormBorderStyle = FormBorderStyle.None, ShowInTaskbar = false };
+            // The host must really be shown (off-screen) so every child control gets a handle and paints.
+            using var host = new Form
+            {
+                FormBorderStyle = FormBorderStyle.None,
+                ShowInTaskbar = false,
+                StartPosition = FormStartPosition.Manual,
+                Location = new Point(-32000, -32000),
+            };
             using var screen = make();
             host.ClientSize = screen.Size;
             host.Controls.Add(screen);
-            host.CreateControl();
+            host.Show();
+            Application.DoEvents();
             using var bmp = new Bitmap(screen.Width, screen.Height);
             screen.DrawToBitmap(bmp, new Rectangle(Point.Empty, screen.Size));
+            host.Hide();
             bmp.Save(Path.Combine(folder, $"{(int)id + 1}-{id}.png"), System.Drawing.Imaging.ImageFormat.Png);
         }
 
@@ -121,7 +137,7 @@ internal sealed class MainForm : Form
         Shot(ScreenId.Item, () => new ItemScreen(kiosk));
         Shot(ScreenId.Cart, () => new CartScreen(kiosk));
         Shot(ScreenId.Payment, () => new PaymentScreen(kiosk));
-        kiosk.State.PlaceOrder("card");
+        kiosk.State.PlaceOrder("card", 127);
         Shot(ScreenId.Done, () => new DoneScreen(kiosk));
     }
 

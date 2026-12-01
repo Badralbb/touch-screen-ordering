@@ -13,12 +13,15 @@ internal sealed class MenuScreen : ScreenBase
     private readonly TextItem _title;
     private readonly ScrollView _grid;
 
-    public MenuScreen(KioskContext kiosk) : base(kiosk, White)
+    public MenuScreen(KioskContext kiosk) : base(kiosk, Page)
     {
+        this.Box(0, 0, 1080, 128, White);   // header surface
+        this.Box(0, 1736, 1080, 184, White); // order bar surface
         BuildHeader();
 
         // Category rail
-        var rail = this.Panel(0, 130, 232, 1606, Rail);
+        var rail = this.Panel(0, 130, 232, 1606, White);
+        rail.Box(230, 0, 2, 1606, Divider);
         for (int i = 0; i < Catalog.Categories.Count; i++)
         {
             var category = Catalog.Categories[i];
@@ -32,7 +35,7 @@ internal sealed class MenuScreen : ScreenBase
         this.Label("Tap an item to customize it", Body(26), Muted, 272, 271, 768);
 
         // Item grid (scrolls by dragging)
-        _grid = this.Place(new ScrollView(White), 232, 300, 848, 1436);
+        _grid = this.Place(new ScrollView(Page), 232, 300, 848, 1436);
 
         BuildOrderBar();
         SelectCategory(State.ActiveCategory);
@@ -84,6 +87,7 @@ internal sealed class MenuScreen : ScreenBase
         var font = Body(34, 700);
         float w = 56 + TextW("View order", font) + 16 + 36 + 56;
         this.Button(1040 - w, 1768, w, 112, Accent, 56, () => Kiosk.Go(ScreenId.Cart))
+            .Raised(2)
             .IconText(Glyph.ArrowRight, 36, 2.5f, "View order", font, White, 16, iconAfter: true);
     }
 
@@ -92,7 +96,7 @@ internal sealed class MenuScreen : ScreenBase
         State.ActiveCategory = id;
         foreach (var (category, tile) in _categoryTiles)
         {
-            tile.Fill = category.Id == id ? Ink : Color.Transparent;
+            tile.Fill = category.Id == id ? AccentSoft : Color.Transparent;
             tile.Invalidate();
         }
         _title.Text = Catalog.Categories.First(c => c.Id == id).Name;
@@ -103,9 +107,11 @@ internal sealed class MenuScreen : ScreenBase
     private void PaintCategory(Graphics g, Category category)
     {
         bool on = category.Id == State.ActiveCategory;
-        // dot 56 + gap 14 + label ≈ 101 tall, centered in 136
-        Draw.FillRound(g, RF(72, 17.5f, 56, 56), F(18), on ? Accent : DotOff);
-        Draw.Text(g, category.Name, Body(26, on ? 700 : 600), on ? White : Ink, RF(0, 87.5f, 200, 31),
+        var (light, _, ink) = Tint(category.Id);
+        // icon box 64 + gap 10 + label ≈ 105 tall, centered in 136
+        Draw.FillRound(g, RF(68, 14, 64, 64), F(20), on ? Accent : light);
+        Glyphs.Draw(g, FoodArt.GlyphFor(category.Id), RF(82, 28, 36, 36), on ? White : ink, 1.9f);
+        Draw.Text(g, category.Name, Body(26, on ? 700 : 600), on ? AccentDark : Ink2, RF(0, 88, 200, 31),
             StringAlignment.Center);
     }
 
@@ -118,7 +124,7 @@ internal sealed class MenuScreen : ScreenBase
             var dish = dishes[i];
             float x = 40 + (i % 2) * (CardW + ColGap);
             float y = 18 + (i / 2) * (CardH + RowGap);
-            var card = _grid.Content.Button(x, y, CardW, CardH, White, 32, () => OpenDish(dish), Divider, 2);
+            var card = _grid.Content.Button(x, y, CardW, CardH, White, 32, () => OpenDish(dish)).Raised(1);
             PaintCard(card, dish);
         }
         int rows = (dishes.Count + 1) / 2;
@@ -129,14 +135,11 @@ internal sealed class MenuScreen : ScreenBase
     private static void PaintCard(Tile card, Dish dish)
     {
         // Photo area
-        card.ClippedBox(0, 0, CardW, 248, Surface);
-        card.Icon(Glyph.Image, (CardW - 56) / 2, (248 - 56) / 2, 56, Subtle, 1.5f);
+        card.Art(FoodArt.CategoryOf(dish), 0, 0, CardW, 248, 96, clipToTile: true);
         if (!string.IsNullOrEmpty(dish.Tag))
         {
-            var tagFont = Body(20, 600);
-            float tw = TextW(dish.Tag, tagFont) + 32;
-            card.Box(20, 20, tw, 40, Ink, 20);
-            card.Label(dish.Tag, tagFont, White, 20, 40, tw, StringAlignment.Center);
+            bool hot = dish.Tag == "Best seller";
+            card.Pill(dish.Tag, Body(20, 700), hot ? Accent : White, hot ? White : Ink, 20, 20, 42, 16);
         }
 
         // Text
