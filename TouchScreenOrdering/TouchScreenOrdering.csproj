@@ -8,11 +8,19 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TouchScreenOrdering</RootNamespace>
     <AssemblyName>TouchScreenOrdering</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />
+    <PackageReference Include="QRCoder" Version="1.9.0" />
+  </ItemGroup>
+
+  <!-- The logo, also shown in the title bar and taskbar (see MainForm). -->
+  <ItemGroup>
+    <EmbeddedResource Include="app.ico" LogicalName="app.ico" />
   </ItemGroup>
 
   <!-- Database settings, copied next to the exe. appsettings.Local.json is optional and git-ignored. -->

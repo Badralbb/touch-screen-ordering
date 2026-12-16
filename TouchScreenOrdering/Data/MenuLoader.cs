@@ -34,10 +34,15 @@ internal static class MenuLoader
                 return true;
 
             var answer = MessageBox.Show(
-                "The kiosk couldn't load the menu from the database.\n\n" +
-                "Check the internet connection and the database settings, then try again.\n\n" +
-                "Details: " + error.Message,
-                "Grill House · Can't load menu", MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning);
+                Lang.T(
+                    "The kiosk couldn't load the menu from the database.\n\n" +
+                    "Check the internet connection and the database settings, then try again.\n\n" +
+                    "Details: ",
+                    "Киоск өгөгдлийн сангаас цэсийг ачаалж чадсангүй.\n\n" +
+                    "Интернэт холболт болон өгөгдлийн сангийн тохиргоог шалгаад дахин оролдоно уу.\n\n" +
+                    "Дэлгэрэнгүй: ") + error.Message,
+                Lang.T("Grill House · Can't load menu", "Grill House · Цэс ачаалагдсангүй"),
+                MessageBoxButtons.RetryCancel, MessageBoxIcon.Warning);
             if (answer != DialogResult.Retry)
                 return false;
         }
@@ -77,7 +82,7 @@ internal static class MenuLoader
         };
         form.Controls.Add(new Label
         {
-            Text = "Grill House\nLoading menu…",
+            Text = "Grill House\n" + Lang.T("Loading menu…", "Цэс ачаалж байна…"),
             ForeColor = Color.White,
             Font = new Font("Segoe UI Semibold", 16f),
             TextAlign = ContentAlignment.MiddleCenter,

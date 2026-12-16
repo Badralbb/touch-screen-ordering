@@ -12,10 +12,26 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
+        // The kiosk starts in Mongolian; "--lang en" makes English the starting language instead.
+        int lang = Array.FindIndex(args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
+        if (lang >= 0 && lang + 1 < args.Length)
+        {
+            Models.Lang.Default = args[lang + 1].StartsWith("en", StringComparison.OrdinalIgnoreCase)
+                ? Models.Language.English
+                : Models.Language.Mongolian;
+            Models.Lang.Current = Models.Lang.Default;
+        }
+
         int shots = Array.FindIndex(args, a => a.Equals("--screenshots", StringComparison.OrdinalIgnoreCase));
         if (shots >= 0 && shots + 1 < args.Length)
         {
-            MainForm.SaveScreenshots(args[shots + 1]);
+            var size = new Size(540, 960);
+            int sizeArg = Array.FindIndex(args, a => a.Equals("--size", StringComparison.OrdinalIgnoreCase));
+            if (sizeArg >= 0 && sizeArg + 1 < args.Length
+                && args[sizeArg + 1].Split('x') is [var width, var height]
+                && int.TryParse(width, out int w) && int.TryParse(height, out int h))
+                size = new Size(w, h);
+            MainForm.SaveScreenshots(args[shots + 1], size);
             return;
         }
 

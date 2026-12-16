@@ -4,30 +4,67 @@ using TouchScreenOrdering.Ui;
 namespace TouchScreenOrdering;
 
 /// <summary>
-/// Hosts one kiosk screen at a time. The 1080×1920 portrait design is scaled to fit the
-/// monitor: windowed on a normal PC, or full screen (F11 / --kiosk) on the kiosk itself.
+/// Hosts one kiosk screen at a time. The screens fill the window and adapt to its size and shape:
+/// a resizable window on a normal PC, or full screen (F11 / --kiosk) on the kiosk itself.
 /// </summary>
 internal sealed class MainForm : Form
 {
     private readonly KioskContext _kiosk = new();
+    // Waits for a short pause in the resizing, so dragging the window edge doesn't rebuild for every pixel.
+    private readonly System.Windows.Forms.Timer _resizeTimer = new() { Interval = 60 };
     private ScreenBase? _screen;
     private ScreenId _current = ScreenId.Welcome;
     private bool _fullScreen;
+    private Rectangle? _windowBounds; // where the window was before going full screen
 
     public MainForm(bool fullScreen)
     {
         Text = "Grill House · Ordering Kiosk";
+        using (var logo = typeof(MainForm).Assembly.GetManifestResourceStream("app.ico"))
+            if (logo != null)
+                Icon = new Icon(logo);
         AutoScaleMode = AutoScaleMode.None;
-        BackColor = Color.Black;
+        BackColor = Theme.White;
         KeyPreview = true;
-        MaximizeBox = false;
         DoubleBuffered = true;
         StartPosition = FormStartPosition.Manual;
+        MinimumSize = new Size(360, 480);
 
         _kiosk.Go = Go;
 
+        // A dish photo finished downloading: repaint so it replaces the illustration.
+        Action photosChanged = () =>
+        {
+            if (IsHandleCreated && !IsDisposed)
+                BeginInvoke(new Action(() => _screen?.Invalidate(true)));
+        };
+        DishPhotos.Changed += photosChanged;
+        Disposed += (_, _) =>
+        {
+            DishPhotos.Changed -= photosChanged;
+            _resizeTimer.Dispose();
+        };
+
         ApplyWindowMode(fullScreen);
+        Theme.FitTo(ClientSize);
         Show(ScreenId.Welcome);
+
+        _resizeTimer.Tick += (_, _) => FitScreen();
+        ClientSizeChanged += (_, _) =>
+        {
+            _resizeTimer.Stop();
+            _resizeTimer.Start();
+        };
+    }
+
+    /// <summary>Lays the current screen out for the window's new size. Choices on the screen are kept.</summary>
+    private void FitScreen()
+    {
+        _resizeTimer.Stop();
+        if (WindowState == FormWindowState.Minimized || ClientSize.IsEmpty || ClientSize == Theme.ScreenSize)
+            return;
+        Theme.FitTo(ClientSize);
+        _screen?.Relayout();
     }
 
     private void Go(ScreenId id)
@@ -58,7 +95,6 @@ internal sealed class MainForm : Form
             ScreenId.Done => new DoneScreen(_kiosk),
             _ => throw new ArgumentOutOfRangeException(nameof(id)),
         };
-        next.Location = new Point((ClientSize.Width - next.Width) / 2, (ClientSize.Height - next.Height) / 2);
 
         SuspendLayout();
         Controls.Add(next);
@@ -72,46 +108,51 @@ internal sealed class MainForm : Form
         ResumeLayout();
     }
 
-
-
     private void ApplyWindowMode(bool fullScreen)
     {
-        _fullScreen = fullScreen;
         var screen = IsHandleCreated ? Screen.FromControl(this) : Screen.FromPoint(Cursor.Position);
 
         if (fullScreen)
         {
+            if (IsHandleCreated && !_fullScreen)
+                _windowBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            WindowState = FormWindowState.Normal; // a maximized window can't be moved over the taskbar
             FormBorderStyle = FormBorderStyle.None;
-            var b = screen.Bounds;
-            Theme.SetScale(Math.Min(b.Width / Theme.DesignWidth, b.Height / Theme.DesignHeight));
-            Bounds = b;
+            Bounds = screen.Bounds;
         }
         else
         {
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            var area = screen.WorkingArea;
-            var chrome = SizeFromClientSize(new Size(100, 100)) - new Size(100, 100);
-            float scale = Math.Min((area.Width - chrome.Width) / Theme.DesignWidth,
-                                   (area.Height - chrome.Height) / Theme.DesignHeight);
-            Theme.SetScale(Math.Min(1f, MathF.Floor(scale * 100f) / 100f));
-            ClientSize = new Size(Theme.S(Theme.DesignWidth), Theme.S(Theme.DesignHeight));
-            Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
+            FormBorderStyle = FormBorderStyle.Sizable;
+            if (_windowBounds is { } previous)
+            {
+                Bounds = previous;
+            }
+            else
+            {
+                // First time: the kiosk's own 1080×1920 shape, as large as fits on this monitor.
+                var area = screen.WorkingArea;
+                var chrome = SizeFromClientSize(new Size(100, 100)) - new Size(100, 100);
+                float scale = Math.Min(1f, Math.Min((area.Width - chrome.Width) / 1080f, (area.Height - chrome.Height) / 1920f));
+                ClientSize = new Size((int)(1080 * scale), (int)(1920 * scale));
+                Location = new Point(area.X + (area.Width - Width) / 2, area.Y + (area.Height - Height) / 2);
+            }
         }
-
-        if (_screen != null)
-            Show(_current); // rebuild at the new scale
+        _fullScreen = fullScreen;
     }
 
-    /// <summary>Renders every screen (with the sample order) to PNGs: run with --screenshots &lt;folder&gt;.</summary>
-    public static void SaveScreenshots(string folder)
+    /// <summary>
+    /// Renders every screen (with the sample order) to PNGs: run with --screenshots &lt;folder&gt;,
+    /// and --size 1920x1080 to see another window size.
+    /// </summary>
+    public static void SaveScreenshots(string folder, Size size)
     {
         Directory.CreateDirectory(folder);
-        Theme.SetScale(0.5f);
+        Theme.FitTo(size);
         var kiosk = new KioskContext();
         kiosk.State.SeedSample();
         kiosk.State.CurrentDish = Models.Catalog.Dishes[0];
 
-        void Shot(ScreenId id, Func<ScreenBase> make)
+        void Shot(ScreenId id, Func<ScreenBase> make, string? name = null)
         {
             // The host must really be shown (off-screen) so every child control gets a handle and paints.
             using var host = new Form
@@ -129,7 +170,7 @@ internal sealed class MainForm : Form
             using var bmp = new Bitmap(screen.Width, screen.Height);
             screen.DrawToBitmap(bmp, new Rectangle(Point.Empty, screen.Size));
             host.Hide();
-            bmp.Save(Path.Combine(folder, $"{(int)id + 1}-{id}.png"), System.Drawing.Imaging.ImageFormat.Png);
+            bmp.Save(Path.Combine(folder, $"{(int)id + 1}-{name ?? id.ToString()}.png"), System.Drawing.Imaging.ImageFormat.Png);
         }
 
         Shot(ScreenId.Welcome, () => new WelcomeScreen(kiosk));
@@ -137,7 +178,13 @@ internal sealed class MainForm : Form
         Shot(ScreenId.Item, () => new ItemScreen(kiosk));
         Shot(ScreenId.Cart, () => new CartScreen(kiosk));
         Shot(ScreenId.Payment, () => new PaymentScreen(kiosk));
-        kiosk.State.PlaceOrder("card", 127);
+        Shot(ScreenId.Payment, () =>
+        {
+            var payment = new PaymentScreen(kiosk);
+            payment.ShowQr();
+            return payment;
+        }, "Payment-QR");
+        kiosk.State.PlaceOrder("qpay", 127);
         Shot(ScreenId.Done, () => new DoneScreen(kiosk));
     }
 

@@ -28,6 +28,9 @@ internal sealed class ScrollView : Control
 
     public bool Dragging { get; private set; }
 
+    /// <summary>How far down it is scrolled, in design px (so it survives a change of scale).</summary>
+    public float DesignOffset { get; private set; }
+
     public static bool IsDragging(Control control)
     {
         for (var p = control.Parent; p != null; p = p.Parent)
@@ -58,6 +61,7 @@ internal sealed class ScrollView : Control
         if (offset == _offset && !force)
             return;
         _offset = offset;
+        DesignOffset = offset / Theme.Scale;
         Content.Top = -offset;
         Content.Update();
     }

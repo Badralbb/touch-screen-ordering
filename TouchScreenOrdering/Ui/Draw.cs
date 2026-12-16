@@ -95,7 +95,7 @@ internal static class Draw
         if (wrap)
         {
             format.FormatFlags &= ~StringFormatFlags.NoWrap;
-            format.Trimming = StringTrimming.Word;
+            format.Trimming = StringTrimming.EllipsisWord; // "…" when there's more text than room
         }
         else
         {

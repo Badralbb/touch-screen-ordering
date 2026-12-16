@@ -4,17 +4,21 @@ using static TouchScreenOrdering.Ui.Theme;
 
 namespace TouchScreenOrdering.Screens;
 
-/// <summary>3 · Customize item — size, extras, quantity.</summary>
+/// <summary>
+/// 3 · Customize item — size, extras, quantity. The photo is on top (portrait) or on the left
+/// (landscape); the choices scroll when they don't fit, the quantity bar always stays visible.
+/// </summary>
 internal sealed class ItemScreen : ScreenBase
 {
     private readonly Dish _dish;
     private readonly HashSet<string> _extras;
     private readonly List<(SizeOption Size, Tile Tile)> _sizeTiles = new();
     private readonly List<(ExtraOption Extra, Tile Tile)> _extraTiles = new();
-    private readonly TextItem _qtyText;
-    private readonly TextItem _totalText;
-    private readonly Tile _stepper;
-    private readonly Tile _addButton;
+    private ScrollView? _body;
+    private TextItem _qtyText = null!;
+    private TextItem _totalText = null!;
+    private Tile _stepper = null!;
+    private Tile _addButton = null!;
     private string _size;
     private int _qty;
 
@@ -27,39 +31,95 @@ internal sealed class ItemScreen : ScreenBase
             ? new HashSet<string>(editing.ExtraIds)
             : new HashSet<string>(); // nothing pre-selected: extras are the customer's choice
         _qty = editing?.Qty ?? 1;
+        Build();
+    }
+
+    protected override void Build()
+    {
+        float scroll = _body?.DesignOffset ?? 0;
 
         // Photo + back
-        var photo = this.Panel(0, 0, 1080, 600, Surface);
-        photo.Art(FoodArt.CategoryOf(_dish), 0, 0, 1080, 600, 200);
+        float photoW = Wide ? W * 0.42f : W;
+        float photoH = Wide ? H : Math.Min(600, H * 0.3125f);
+        var photo = this.Panel(0, 0, photoW, photoH, Surface);
+        photo.Art(FoodArt.CategoryOf(_dish), 0, 0, photoW, photoH, 200, dishId: _dish.Id);
         photo.Button(40, 40, 88, 88, White, 44, Back).Raised(2).CenterIcon(Glyph.ArrowLeft, 40, Ink, 2.5f);
         if (!string.IsNullOrEmpty(_dish.Tag))
-            photo.Pill(_dish.Tag, Body(24, 700), White, Ink, 64, 516, 52, 22);
+            photo.Pill(_dish.Tag, Body(24, 700), White, Ink, 64, photoH - 84, 52, 22);
 
-        // Name, price, description, chips
-        this.Label(_dish.Name, Display(64), Ink, 64, 686, 720);
-        this.Label(Money.Format(_dish.Price), Body(40, 700), Ink, 716, 694, 300, StringAlignment.Far);
-        this.Paragraph(_dish.LongDescription ?? _dish.Description, Body(28), Muted, 64, 737, 952, 80);
+        // Everything else goes in the area below / beside the photo
+        float left = Wide ? photoW : 0, top = Wide ? 0 : photoH;
+        float areaW = W - left, barY = H - 194;
+        _body = this.Place(new ScrollView(White), left, top, areaW, barY - top);
+        _body.SetContentHeight(BuildChoices(_body.Content, areaW - 128));
+        _body.ScrollTo(S(scroll));
 
+        // Bottom bar: quantity + add
+        this.Box(left, barY, areaW, 2, Divider);
+        _stepper = this.Panel(left + 64, barY + 34, 280, 112, Surface, 56);
+        _stepper.Button(12, 12, 88, 88, White, 44, () => SetQty(_qty - 1)).CenterIcon(Glyph.Minus, 36, Ink, 2.5f);
+        _qtyText = _stepper.Label("", Body(40, 700), Ink, 108, 56, 64, StringAlignment.Center);
+        _stepper.Button(180, 12, 88, 88, White, 44, () => SetQty(_qty + 1)).CenterIcon(Glyph.Plus, 36, Ink, 2.5f);
+
+        float addW = areaW - 128 - 308;
+        _addButton = this.Button(left + 372, barY + 34, addW, 112, Accent, 56, AddToOrder).Raised(2);
+        string add = State.EditingLine != null ? Lang.T("Update order", "Шинэчлэх") : Lang.T("Add to order", "Захиалгад нэмэх");
+        // 190 = room for a long total ("1,000,000₮") on the right.
+        _addButton.Label(add, FitText(add, px => Body(px, 700), 34, addW - 96 - 190), White, 48, 56, addW - 96);
+        _totalText = _addButton.Label("", Body(34, 700), White, 48, 56, addW - 96, StringAlignment.Far);
+
+        UpdateSelection();
+    }
+
+    /// <summary>Name, description, sizes and extras, top to bottom. Returns the height used.</summary>
+    private float BuildChoices(Tile c, float w)
+    {
+        // Name, price, description
+        string price = Money.Format(_dish.Price);
+        float nameW = w - TextW(price, Body(40, 700)) - 32;
+        c.Label(_dish.Name, FitText(_dish.Name, px => Display(px), 64, nameW), Ink, 64, 86, nameW);
+        c.Label(price, Body(40, 700), Ink, 64, 94, w, StringAlignment.Far);
+        string description = _dish.LongDescription ?? _dish.Description;
+        float descriptionH = Math.Max(80, TextH(description, Body(28), w));
+        c.Paragraph(description, Body(28), Muted, 64, 137, w, descriptionH + 4);
+
+        // Chips
+        float y = 137 + descriptionH + 15;
         var chipFont = Body(22, 600);
         float cx = 64;
-        foreach (var (glyph, chip) in new[] { (Glyph.Flame, "[kcal] kcal"), (Glyph.Star, "Contains: " + (_dish.Allergens ?? "[allergens]")) })
+        foreach (var (glyph, chip) in new[]
+                 {
+                     (Glyph.Flame, Lang.T("[kcal] kcal", "[ккал] ккал")),
+                     (Glyph.Star, Lang.T("Contains: ", "Агуулна: ") + (_dish.Allergens ?? Lang.T("[allergens]", "[харшил үүсгэгч]"))),
+                 })
         {
-            float w = 18 + 24 + 8 + TextW(chip, chipFont) + 20;
-            this.Box(cx, 832, w, 50, Surface, 25);
-            this.Icon(glyph, cx + 18, 845, 24, Muted, 2f);
-            this.Label(chip, chipFont, Ink2, cx + 50, 857, w - 50);
-            cx += w + 12;
+            float chipW = 18 + 24 + 8 + TextW(chip, chipFont) + 20;
+            if (cx > 64 && cx + chipW > 64 + w)
+            {
+                cx = 64;
+                y += 62;
+            }
+            c.Box(cx, y, chipW, 50, Surface, 25);
+            c.Icon(glyph, cx + 18, y + 13, 24, Muted, 2f);
+            c.Label(chip, chipFont, Ink2, cx + 50, y + 25, chipW - 50);
+            cx += chipW + 12;
         }
+        y += 50;
 
         // Size
-        this.Label("Choose a size", Body(32, 700), Ink, 64, 942, 600);
+        c.Label(Lang.T("Choose a size", "Хэмжээ сонгох"), Body(32, 700), Ink, 64, y + 60, w);
+        y += 100;
+        _sizeTiles.Clear();
+        const int perRow = 2;
+        float sizeW = (w - 20) / perRow;
         for (int i = 0; i < Catalog.Sizes.Count; i++)
         {
             var size = Catalog.Sizes[i];
             string note = size.Add > 0
                 ? "+ " + Money.Format(size.Add)
-                : _dish.Categories.Contains("burgers") ? "Single patty meal" : "Standard size";
-            var tile = this.Button(64 + i * 486, 982, 466, 132, White, 28, () =>
+                : _dish.Categories.Contains("burgers") ? Lang.T("Single patty meal", "Нэг котлеттой")
+                : Lang.T("Standard size", "Стандарт хэмжээ");
+            var tile = c.Button(64 + i % perRow * (sizeW + 20), y + i / perRow * 152, sizeW, 132, White, 28, () =>
             {
                 _size = size.Id;
                 UpdateSelection();
@@ -68,38 +128,41 @@ internal sealed class ItemScreen : ScreenBase
             {
                 bool on = _size == size.Id;
                 var color = on ? Ink : Ink2;
-                Draw.Text(g, size.Name, Body(30, 700), color, RF(32, 18.5f, 340, 60));
-                Draw.Text(g, note, Body(24), on ? AccentDark : Muted, RF(32, 63, 340, 48));
+                Draw.Text(g, size.Name, Body(30, 700), color, RF(32, 18.5f, sizeW - 126, 60));
+                Draw.Text(g, note, Body(24), on ? AccentDark : Muted, RF(32, 63, sizeW - 126, 48));
                 if (on)
                 {
-                    Draw.FillRound(g, RF(386, 42, 48, 48), F(24), Accent);
-                    Glyphs.Draw(g, Glyph.Check, RF(397, 53, 26, 26), White, 3f);
+                    Draw.FillRound(g, RF(sizeW - 80, 42, 48, 48), F(24), Accent);
+                    Glyphs.Draw(g, Glyph.Check, RF(sizeW - 69, 53, 26, 26), White, 3f);
                 }
                 else
                 {
-                    Draw.StrokeRound(g, RF(386, 42, 48, 48), F(24), CheckOff, F(3));
+                    Draw.StrokeRound(g, RF(sizeW - 80, 42, 48, 48), F(24), CheckOff, F(3));
                 }
             });
             _sizeTiles.Add((size, tile));
         }
+        y += (Catalog.Sizes.Count + perRow - 1) / perRow * 152 - 20;
 
         // Extras (only for dishes that take them)
-        if (_dish.HasExtras)
+        _extraTiles.Clear();
+        if (_dish.HasExtras && Catalog.Extras.Count > 0)
         {
             var headFont = Body(32, 700);
-            this.Label("Add extras", headFont, Ink, 64, 1177, 400);
-            this.Label("· optional",Body(26, 500), Muted, 64 + TextW("Add extras", headFont) + 10, 1179, 300);
+            string addExtras = Lang.T("Add extras", "Нэмэлт сонгох");
+            c.Label(addExtras, headFont, Ink, 64, y + 63, 400);
+            c.Label(Lang.T("· optional", "· заавал биш"), Body(26, 500), Muted, 64 + TextW(addExtras, headFont) + 10, y + 65, 300);
+            y += 103;
 
-            for (int i = 0; i < Catalog.Extras.Count; i++)
+            foreach (var extra in Catalog.Extras)
             {
-                var extra = Catalog.Extras[i];
-                var tile = this.Button(64, 1217 + i * 120, 952, 104, White, 24, () =>
+                var tile = c.Button(64, y, w, 104, White, 24, () =>
                 {
                     if (!_extras.Remove(extra.Id))
                         _extras.Add(extra.Id);
                     UpdateSelection();
                 });
-                string price = extra.Price > 0 ? "+ " + Money.Format(extra.Price) : "Free";
+                string extraPrice = extra.Price > 0 ? "+ " + Money.Format(extra.Price) : Lang.T("Free", "Үнэгүй");
                 tile.Draws.Add(g =>
                 {
                     bool on = _extras.Contains(extra.Id);
@@ -112,26 +175,15 @@ internal sealed class ItemScreen : ScreenBase
                     {
                         Draw.StrokeRound(g, RF(28, 28, 48, 48), F(12), CheckOff, F(3));
                     }
-                    Draw.Text(g, extra.Name, Body(28, 600), Ink, RF(100, 24, 600, 56));
-                    Draw.Text(g, price, Body(26), Muted, RF(624, 24, 300, 56), StringAlignment.Far);
+                    Draw.Text(g, extra.Name, Body(28, 600), Ink, RF(100, 24, w - 328, 56));
+                    Draw.Text(g, extraPrice, Body(26), Muted, RF(w - 328, 24, 300, 56), StringAlignment.Far);
                 });
                 _extraTiles.Add((extra, tile));
+                y += 120;
             }
+            y -= 16;
         }
-
-        // Bottom bar: quantity + add
-        this.Box(0, 1726, 1080, 2, Divider);
-        _stepper = this.Panel(64, 1760, 280, 112, Surface, 56);
-        _stepper.Button(12, 12, 88, 88, White, 44, () => SetQty(_qty - 1)).CenterIcon(Glyph.Minus, 36, Ink, 2.5f);
-        _qtyText = _stepper.Label("", Body(40, 700), Ink, 108, 56, 64, StringAlignment.Center);
-        _stepper.Button(180, 12, 88, 88, White, 44, () => SetQty(_qty + 1)).CenterIcon(Glyph.Plus, 36, Ink, 2.5f);
-
-        var addFont = Body(34, 700);
-        _addButton = this.Button(372, 1760, 644, 112, Accent, 56, AddToOrder).Raised(2);
-        _addButton.Label(editing != null ? "Update order" : "Add to order", addFont, White, 48, 56, 400);
-        _totalText = _addButton.Label("", addFont, White, 48, 56, 548, StringAlignment.Far);
-
-        UpdateSelection();
+        return y + 24;
     }
 
     private void SetQty(int qty)

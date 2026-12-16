@@ -4,8 +4,8 @@ using TouchScreenOrdering.Models;
 namespace TouchScreenOrdering.Ui;
 
 /// <summary>
-/// Illustrated stand-ins for food photos: a category-colored gradient with soft circles and a
-/// large food icon. Swap <see cref="Paint"/> for real photos once you have them.
+/// Dish pictures. The dish's photo (<see cref="DishPhotos"/>, from <c>Dishes.ImagePath</c>) is shown when it has one;
+/// otherwise an illustrated stand-in is drawn: a category-colored gradient with soft circles and a large food icon.
 /// </summary>
 internal static class FoodArt
 {
@@ -23,9 +23,12 @@ internal static class FoodArt
         _ => Glyph.Flame,
     };
 
-    /// <summary>Paints the art into <paramref name="r"/> (device px), clipped to <paramref name="clip"/> if given.</summary>
+    /// <summary>
+    /// Paints the art into <paramref name="r"/> (device px), clipped to <paramref name="clip"/> if given.
+    /// When <paramref name="dishId"/> has a photo it fills the area (cropped to fit); otherwise the illustration is drawn.
+    /// </summary>
     public static void Paint(Graphics g, RectangleF r, string categoryId, float iconSize, GraphicsPath? clip = null,
-        float radius = 0)
+        float radius = 0, string? dishId = null)
     {
         var (light, deep, ink) = Theme.Tint(categoryId);
         var state = g.Save();
@@ -33,6 +36,19 @@ internal static class FoodArt
         g.SetClip(shape, CombineMode.Intersect);
         if (clip != null)
             g.SetClip(clip, CombineMode.Intersect);
+
+        if (dishId != null && DishPhotos.For(dishId) is { } photo)
+        {
+            // "Cover" fit: scale to fill the area and crop the overflow, keeping the center.
+            float scale = Math.Max(r.Width / photo.Width, r.Height / photo.Height);
+            float srcW = r.Width / scale, srcH = r.Height / scale;
+            var src = new RectangleF((photo.Width - srcW) / 2f, (photo.Height - srcH) / 2f, srcW, srcH);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(photo, r, src, GraphicsUnit.Pixel);
+            g.Restore(state);
+            return;
+        }
 
         using (var bg = new LinearGradientBrush(r, light, deep, 55f))
             g.FillRectangle(bg, r);

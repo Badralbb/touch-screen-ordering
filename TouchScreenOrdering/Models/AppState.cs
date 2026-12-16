@@ -18,21 +18,22 @@ internal sealed class AppState
 
     public int ItemCount => Cart.Sum(l => l.Qty);
     public decimal Subtotal => Cart.Sum(l => l.LineTotal);
-    public decimal Tax => Math.Round(Subtotal * TaxRate, 2, MidpointRounding.AwayFromZero);
+    // Tugrug has no smaller unit in everyday use, so tax is rounded to a whole tugrug.
+    public decimal Tax => Math.Round(Subtotal * TaxRate, 0, MidpointRounding.AwayFromZero);
     public decimal Total => Subtotal + Tax;
-    public string DineLabel => Dine == DineOption.EatHere ? "Eat here" : "Take away";
+    public string DineLabel => Dine == DineOption.EatHere ? Lang.T("Eat here", "Энд идэх") : Lang.T("Take away", "Авч явах");
 
-    /// <summary>The sample order shown in the design (4 items, $24.30), so every screen has content.</summary>
+    /// <summary>The sample order shown in the design (4 items), so every screen has content.</summary>
     public void SeedSample()
     {
-        AddToCart(Catalog.Dish("smash"), "large", ["cheese"], 1);
+        AddToCart(Catalog.Dish("smash"), "large", Catalog.Extras.Select(e => e.Id).ToList(), 1); // longest detail text
         AddToCart(Catalog.Dish("fries"), "regular", [], 1);
         var lemonade = Catalog.Dish("lemonade");
         Cart.Add(new CartLine
         {
             DishId = lemonade.Id,
             Name = lemonade.Name,
-            Detail = "Regular · Less ice",
+            Detail = Catalog.Sizes[0].Name + " · " + Lang.T("Less ice", "Мөс бага"),
             SizeId = "regular",
             UnitPrice = lemonade.Price,
             Qty = 2,
@@ -41,6 +42,7 @@ internal sealed class AppState
 
     public void ResetOrder()
     {
+        Lang.Current = Lang.Default; // the next customer starts in the kiosk's own language
         Cart.Clear();
         Dine = DineOption.EatHere;
         ActiveCategory = Catalog.DefaultCategoryId;

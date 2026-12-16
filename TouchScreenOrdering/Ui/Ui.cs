@@ -83,11 +83,11 @@ internal static class Ui
     /// cut to the tile's rounded shape, e.g. the photo area at the top of a card.
     /// </summary>
     public static void Art(this Tile t, string categoryId, float x, float y, float w, float h, float iconSize,
-        float radius = 0, bool clipToTile = false) =>
+        float radius = 0, bool clipToTile = false, string? dishId = null) =>
         t.Draws.Add(g =>
         {
             using var shape = clipToTile ? Draw.RoundRect(new RectangleF(0, 0, t.Width, t.Height), Theme.F(t.Radius)) : null;
-            FoodArt.Paint(g, Theme.RF(x, y, w, h), categoryId, Theme.F(iconSize), shape, Theme.F(radius));
+            FoodArt.Paint(g, Theme.RF(x, y, w, h), categoryId, Theme.F(iconSize), shape, Theme.F(radius), dishId);
         });
 
     /// <summary>A rounded pill with centered text (tags, badges).</summary>

@@ -3,19 +3,37 @@ using System.Drawing.Text;
 namespace TouchScreenOrdering.Ui;
 
 /// <summary>
-/// Design tokens from the kiosk design (1080×1920 portrait) plus the scale that maps
+/// Design tokens from the kiosk design (1080×1920 portrait) plus the size and scale that map
 /// design pixels to screen pixels. All layout code uses design pixels.
 /// </summary>
 internal static class Theme
 {
-    public const float DesignWidth = 1080f;
-    public const float DesignHeight = 1920f;
+    // The smallest layouts the screens support, in design px. A window of another shape gets extra
+    // width or height on top of these, which the screens use for more columns or longer lists.
+    private static readonly SizeF MinPortrait = new(1080, 1600), MinWide = new(1600, 1080);
 
     public static float Scale { get; private set; } = 0.5f;
 
-    public static void SetScale(float scale)
+    /// <summary>Size of the current screen in design px. Portrait 9:16 is exactly 1080 × 1920.</summary>
+    public static float W { get; private set; } = 1080;
+    public static float H { get; private set; } = 1920;
+
+    /// <summary>Landscape (or square): screens put their parts side by side instead of stacked.</summary>
+    public static bool Wide { get; private set; }
+
+    /// <summary>The same size in device px.</summary>
+    public static Size ScreenSize { get; private set; } = new(540, 960);
+
+    /// <summary>Picks scale and orientation so that a screen fills a window of this size.</summary>
+    public static void FitTo(Size client)
     {
-        Scale = scale;
+        client = new Size(Math.Max(1, client.Width), Math.Max(1, client.Height));
+        Wide = client.Width >= client.Height;
+        var min = Wide ? MinWide : MinPortrait;
+        ScreenSize = client;
+        Scale = Math.Min(client.Width / min.Width, client.Height / min.Height);
+        W = client.Width / Scale;
+        H = client.Height / Scale;
         FontCache.Clear();
     }
 
@@ -109,11 +127,20 @@ internal static class Theme
         _ => Get(BodyFamily, px, FontStyle.Regular),
     };
 
+    // Bricolage Grotesque has no Cyrillic letters, so Mongolian headings use the Segoe UI pair instead.
+    private static readonly string CyrillicDisplayFamily = First("Segoe UI") ?? BodyFamily;
+    private static readonly string? CyrillicDisplayHeavy = First("Segoe UI Black");
+
     /// <summary>Display text (Bricolage Grotesque) at a CSS pixel size and weight.</summary>
-    public static Font Display(float px, int weight = 800) =>
-        weight >= 800 && DisplayHeavy != null
-            ? Get(DisplayHeavy, px, FontStyle.Regular)
-            : Get(DisplayFamily, px, FontStyle.Bold);
+    public static Font Display(float px, int weight = 800)
+    {
+        bool cyrillic = Models.Lang.IsMongolian;
+        string family = cyrillic ? CyrillicDisplayFamily : DisplayFamily;
+        string? heavy = cyrillic ? CyrillicDisplayHeavy : DisplayHeavy;
+        return weight >= 800 && heavy != null
+            ? Get(heavy, px, FontStyle.Regular)
+            : Get(family, px, FontStyle.Bold);
+    }
 
     // ---- Measuring --------------------------------------------------------
     private static readonly Bitmap MeasureBitmap = new(1, 1);
@@ -129,4 +156,15 @@ internal static class Theme
     /// <summary>Width of a single line of text, in design px.</summary>
     public static float TextW(string text, Font font) =>
         MeasureGraphics.MeasureString(text, font, PointF.Empty, StringFormat.GenericTypographic).Width / Scale;
+
+    /// <summary>Height of text wrapped to <paramref name="w"/>, in design px.</summary>
+    public static float TextH(string text, Font font, float w) =>
+        MeasureGraphics.MeasureString(text, font, new SizeF(F(w), 100000), StringFormat.GenericTypographic).Height / Scale;
+
+    /// <summary>The font at size <paramref name="px"/>, or smaller if the text wouldn't fit in <paramref name="w"/>.</summary>
+    public static Font FitText(string text, Func<float, Font> font, float px, float w)
+    {
+        float textW = TextW(text, font(px));
+        return textW <= w || w <= 0 ? font(px) : font(px * w / textW * 0.98f);
+    }
 }

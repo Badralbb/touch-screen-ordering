@@ -185,5 +185,21 @@ BEGIN
 END
 GO
 
+-- Upgrade: Mongolian wording for the menu. NULL = the kiosk shows the English text in both languages.
+IF COL_LENGTH(N'dbo.Categories', N'NameMn') IS NULL
+    ALTER TABLE dbo.Categories ADD NameMn NVARCHAR(60) NULL;
+IF COL_LENGTH(N'dbo.Sizes', N'NameMn') IS NULL
+    ALTER TABLE dbo.Sizes ADD NameMn NVARCHAR(60) NULL;
+IF COL_LENGTH(N'dbo.Extras', N'NameMn') IS NULL
+    ALTER TABLE dbo.Extras ADD NameMn NVARCHAR(60) NULL;
+IF COL_LENGTH(N'dbo.Dishes', N'NameMn') IS NULL
+    ALTER TABLE dbo.Dishes ADD
+        NameMn             NVARCHAR(80)   NULL,
+        DescriptionMn      NVARCHAR(200)  NULL,
+        LongDescriptionMn  NVARCHAR(1000) NULL,
+        AllergensMn        NVARCHAR(200)  NULL,
+        TagMn              NVARCHAR(40)   NULL;
+GO
+
 PRINT 'Tables created / verified.';
 GO
