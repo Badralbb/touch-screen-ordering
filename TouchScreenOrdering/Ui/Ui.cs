@@ -1,16 +1,11 @@
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>A piece of painted text whose content/color can change at runtime (invalidate the owner after).</summary>
 internal sealed class TextItem(string text, Color color)
 {
     public string Text { get; set; } = text;
     public Color Color { get; set; } = color;
 }
 
-/// <summary>
-/// Layout helpers. Every x / y / w / h here is in design px relative to the parent,
-/// exactly as in the 1080×1920 design.
-/// </summary>
 internal static class Ui
 {
     public static T Place<T>(this Control parent, T child, float x, float y, float w, float h) where T : Control
@@ -20,11 +15,9 @@ internal static class Ui
         return child;
     }
 
-    /// <summary>A non-interactive rounded surface that can hold children.</summary>
     public static Tile Panel(this Control parent, float x, float y, float w, float h, Color fill, float radius = 0) =>
         parent.Place(new Tile { Fill = fill, Radius = radius }, x, y, w, h);
 
-    /// <summary>A tappable rounded surface.</summary>
     public static Tile Button(this Control parent, float x, float y, float w, float h, Color fill, float radius,
         Action onTap, Color? border = null, float borderWidth = 0)
     {
@@ -40,7 +33,6 @@ internal static class Ui
         return parent.Place(tile, x, y, w, h);
     }
 
-    /// <summary>Gives the tile a drop shadow (1 = card, 2 = raised, 3 = floating).</summary>
     public static Tile Raised(this Tile t, int level = 1)
     {
         t.Elevation = level;
@@ -48,7 +40,6 @@ internal static class Ui
         return t;
     }
 
-    /// <summary>A single line of text vertically centered on <paramref name="cy"/>.</summary>
     public static TextItem Label(this Tile t, string text, Font font, Color color, float x, float cy, float w,
         StringAlignment align = StringAlignment.Near)
     {
@@ -58,15 +49,12 @@ internal static class Ui
         return item;
     }
 
-    /// <summary>Wrapping text in a box, top-aligned.</summary>
     public static void Paragraph(this Tile t, string text, Font font, Color color, float x, float y, float w, float h) =>
         t.Draws.Add(g => Draw.Text(g, text, font, color, Theme.RF(x, y, w, h), StringAlignment.Near, StringAlignment.Near, wrap: true));
 
-    /// <summary>A filled rounded rectangle (also used for divider lines).</summary>
     public static void Box(this Tile t, float x, float y, float w, float h, Color fill, float radius = 0) =>
         t.Draws.Add(g => Draw.FillRound(g, Theme.RF(x, y, w, h), Theme.F(radius), fill));
 
-    /// <summary>A filled rectangle clipped to the tile's rounded shape (e.g. a photo area at the top of a card).</summary>
     public static void ClippedBox(this Tile t, float x, float y, float w, float h, Color fill) =>
         t.Draws.Add(g =>
         {
@@ -78,10 +66,6 @@ internal static class Ui
             g.Restore(state);
         });
 
-    /// <summary>
-    /// Illustrated food art (see <see cref="FoodArt"/>). With <paramref name="clipToTile"/> the art is
-    /// cut to the tile's rounded shape, e.g. the photo area at the top of a card.
-    /// </summary>
     public static void Art(this Tile t, string categoryId, float x, float y, float w, float h, float iconSize,
         float radius = 0, bool clipToTile = false, string? dishId = null) =>
         t.Draws.Add(g =>
@@ -90,7 +74,6 @@ internal static class Ui
             FoodArt.Paint(g, Theme.RF(x, y, w, h), categoryId, Theme.F(iconSize), shape, Theme.F(radius), dishId);
         });
 
-    /// <summary>A rounded pill with centered text (tags, badges).</summary>
     public static float Pill(this Tile t, string text, Font font, Color fill, Color color, float x, float y, float h,
         float padX = 18)
     {
@@ -110,13 +93,11 @@ internal static class Ui
             Glyphs.Draw(g, glyph, new RectangleF((t.Width - s) / 2f, (t.Height - s) / 2f, s, s), color, stroke);
         });
 
-    /// <summary>Icon + text centered in the tile (pill buttons).</summary>
     public static void IconText(this Tile t, Glyph? glyph, float iconSize, float stroke, string text, Font font,
         Color color, float gap, bool iconAfter = false) =>
         t.Draws.Add(g => Draw.IconText(g, new RectangleF(0, 0, t.Width, t.Height), glyph, Theme.F(iconSize), stroke,
             text, font, color, Theme.F(gap), iconAfter));
 
-    /// <summary>Icon stacked over text, centered in the tile.</summary>
     public static void IconAboveText(this Tile t, Glyph glyph, float iconSize, float stroke, Color iconColor,
         string text, Font font, Color textColor, float gap) =>
         t.Draws.Add(g => Draw.IconAboveText(g, new RectangleF(0, 0, t.Width, t.Height), glyph, Theme.F(iconSize),

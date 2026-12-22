@@ -3,10 +3,8 @@ using TouchScreenOrdering.Ui;
 
 namespace TouchScreenOrdering.Data;
 
-/// <summary>Loads the menu from the database at startup, with a small loading window and Retry / Exit on failure.</summary>
 internal static class MenuLoader
 {
-    /// <summary>Returns true once the menu is loaded; false if the user chose to exit.</summary>
     public static bool LoadAtStartup()
     {
         while (true)
@@ -48,11 +46,6 @@ internal static class MenuLoader
         }
     }
 
-    /// <summary>
-    /// Reloads the menu in the background, so price and menu changes show up without restarting.
-    /// <paramref name="apply"/> runs on the UI thread and decides whether it's a safe moment to switch.
-    /// Failures are ignored: the kiosk keeps the menu it already has.
-    /// </summary>
     public static void RefreshInBackground(Control owner, Func<bool> canApply)
     {
         Task.Run(MenuRepository.Load).ContinueWith(t =>
@@ -63,7 +56,7 @@ internal static class MenuLoader
                     if (!canApply())
                         return;
                     try { Catalog.Load(t.Result); }
-                    catch (InvalidOperationException) { /* empty menu in DB: keep the current one */ }
+                    catch (InvalidOperationException) {  }
                 });
         });
     }

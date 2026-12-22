@@ -3,19 +3,14 @@ using TouchScreenOrdering.Ui;
 
 namespace TouchScreenOrdering;
 
-/// <summary>
-/// Hosts one kiosk screen at a time. The screens fill the window and adapt to its size and shape:
-/// a resizable window on a normal PC, or full screen (F11 / --kiosk) on the kiosk itself.
-/// </summary>
 internal sealed class MainForm : Form
 {
     private readonly KioskContext _kiosk = new();
-    // Waits for a short pause in the resizing, so dragging the window edge doesn't rebuild for every pixel.
     private readonly System.Windows.Forms.Timer _resizeTimer = new() { Interval = 60 };
     private ScreenBase? _screen;
     private ScreenId _current = ScreenId.Welcome;
     private bool _fullScreen;
-    private Rectangle? _windowBounds; // where the window was before going full screen
+    private Rectangle? _windowBounds;
 
     public MainForm(bool fullScreen)
     {
@@ -32,7 +27,6 @@ internal sealed class MainForm : Form
 
         _kiosk.Go = Go;
 
-        // A dish photo finished downloading: repaint so it replaces the illustration.
         Action photosChanged = () =>
         {
             if (IsHandleCreated && !IsDisposed)
@@ -57,7 +51,6 @@ internal sealed class MainForm : Form
         };
     }
 
-    /// <summary>Lays the current screen out for the window's new size. Choices on the screen are kept.</summary>
     private void FitScreen()
     {
         _resizeTimer.Stop();
@@ -69,7 +62,6 @@ internal sealed class MainForm : Form
 
     private void Go(ScreenId id)
     {
-        // Defer the swap: navigation is usually triggered by a button on the screen being replaced.
         if (IsHandleCreated)
             BeginInvoke(new Action(() => Show(id)));
         else
@@ -80,7 +72,6 @@ internal sealed class MainForm : Form
     {
         _current = id;
 
-        // Back at the start with an empty cart: pick up menu and price changes from the database.
         if (id == ScreenId.Welcome && IsHandleCreated)
             Data.MenuLoader.RefreshInBackground(this,
                 () => _current == ScreenId.Welcome && _kiosk.State.Cart.Count == 0);
@@ -116,7 +107,7 @@ internal sealed class MainForm : Form
         {
             if (IsHandleCreated && !_fullScreen)
                 _windowBounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
-            WindowState = FormWindowState.Normal; // a maximized window can't be moved over the taskbar
+            WindowState = FormWindowState.Normal;
             FormBorderStyle = FormBorderStyle.None;
             Bounds = screen.Bounds;
         }
@@ -129,7 +120,6 @@ internal sealed class MainForm : Form
             }
             else
             {
-                // First time: the kiosk's own 1080×1920 shape, as large as fits on this monitor.
                 var area = screen.WorkingArea;
                 var chrome = SizeFromClientSize(new Size(100, 100)) - new Size(100, 100);
                 float scale = Math.Min(1f, Math.Min((area.Width - chrome.Width) / 1080f, (area.Height - chrome.Height) / 1920f));
@@ -140,10 +130,6 @@ internal sealed class MainForm : Form
         _fullScreen = fullScreen;
     }
 
-    /// <summary>
-    /// Renders every screen (with the sample order) to PNGs: run with --screenshots &lt;folder&gt;,
-    /// and --size 1920x1080 to see another window size.
-    /// </summary>
     public static void SaveScreenshots(string folder, Size size)
     {
         Directory.CreateDirectory(folder);
@@ -154,7 +140,6 @@ internal sealed class MainForm : Form
 
         void Shot(ScreenId id, Func<ScreenBase> make, string? name = null)
         {
-            // The host must really be shown (off-screen) so every child control gets a handle and paints.
             using var host = new Form
             {
                 FormBorderStyle = FormBorderStyle.None,

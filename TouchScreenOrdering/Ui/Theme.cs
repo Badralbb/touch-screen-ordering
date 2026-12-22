@@ -2,29 +2,19 @@ using System.Drawing.Text;
 
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>
-/// Design tokens from the kiosk design (1080×1920 portrait) plus the size and scale that map
-/// design pixels to screen pixels. All layout code uses design pixels.
-/// </summary>
 internal static class Theme
 {
-    // The smallest layouts the screens support, in design px. A window of another shape gets extra
-    // width or height on top of these, which the screens use for more columns or longer lists.
     private static readonly SizeF MinPortrait = new(1080, 1600), MinWide = new(1600, 1080);
 
     public static float Scale { get; private set; } = 0.5f;
 
-    /// <summary>Size of the current screen in design px. Portrait 9:16 is exactly 1080 × 1920.</summary>
     public static float W { get; private set; } = 1080;
     public static float H { get; private set; } = 1920;
 
-    /// <summary>Landscape (or square): screens put their parts side by side instead of stacked.</summary>
     public static bool Wide { get; private set; }
 
-    /// <summary>The same size in device px.</summary>
     public static Size ScreenSize { get; private set; } = new(540, 960);
 
-    /// <summary>Picks scale and orientation so that a screen fills a window of this size.</summary>
     public static void FitTo(Size client)
     {
         client = new Size(Math.Max(1, client.Width), Math.Max(1, client.Height));
@@ -37,10 +27,8 @@ internal static class Theme
         FontCache.Clear();
     }
 
-    /// <summary>Design px → device px (rounded).</summary>
     public static int S(float v) => (int)MathF.Round(v * Scale);
 
-    /// <summary>Design px → device px.</summary>
     public static float F(float v) => v * Scale;
 
     public static Rectangle R(float x, float y, float w, float h)
@@ -52,7 +40,6 @@ internal static class Theme
     public static RectangleF RF(float x, float y, float w, float h) =>
         new(x * Scale, y * Scale, w * Scale, h * Scale);
 
-    // ---- Palette ----------------------------------------------------------
     public static readonly Color Accent = Hex(0xC2410C);
     public static readonly Color AccentDark = Hex(0x9A3412);
     public static readonly Color AccentSoft = Hex(0xFDEBDD);
@@ -68,12 +55,11 @@ internal static class Theme
     public static readonly Color CheckOff = Hex(0xB5B2AB);
     public static readonly Color OnDarkMuted = Hex(0xD4D2CC);
     public static readonly Color White = Color.White;
-    public static readonly Color Page = Hex(0xF7F5F1);         // warm canvas behind white cards
+    public static readonly Color Page = Hex(0xF7F5F1);
     public static readonly Color AccentBright = Hex(0xEA580C);
-    public static readonly Color ShadowInk = Hex(0x3B2A1E);    // warm shadow tone
+    public static readonly Color ShadowInk = Hex(0x3B2A1E);
     public static readonly Color Success = Hex(0x15803D);
 
-    /// <summary>Food-art colors per menu category: light and deep gradient stops, and the icon color.</summary>
     public static (Color Light, Color Deep, Color Ink) Tint(string categoryId) => categoryId switch
     {
         "burgers" => (Hex(0xFFEBDC), Hex(0xFBC9A4), Hex(0x9A3412)),
@@ -86,9 +72,6 @@ internal static class Theme
 
     private static Color Hex(int rgb) => Color.FromArgb(255, (rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF);
 
-    // ---- Fonts ------------------------------------------------------------
-    // The design uses Inter (body) and Bricolage Grotesque (display). If they are not
-    // installed we fall back to Segoe UI / Segoe UI Black, which ship with Windows.
     private static readonly HashSet<string> Installed =
         new(new InstalledFontCollection().Families.Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
 
@@ -119,7 +102,6 @@ internal static class Theme
         return font;
     }
 
-    /// <summary>Body text (Inter) at a CSS pixel size and weight.</summary>
     public static Font Body(float px, int weight = 400) => weight switch
     {
         >= 700 => Get(BodyFamily, px, FontStyle.Bold),
@@ -127,11 +109,9 @@ internal static class Theme
         _ => Get(BodyFamily, px, FontStyle.Regular),
     };
 
-    // Bricolage Grotesque has no Cyrillic letters, so Mongolian headings use the Segoe UI pair instead.
     private static readonly string CyrillicDisplayFamily = First("Segoe UI") ?? BodyFamily;
     private static readonly string? CyrillicDisplayHeavy = First("Segoe UI Black");
 
-    /// <summary>Display text (Bricolage Grotesque) at a CSS pixel size and weight.</summary>
     public static Font Display(float px, int weight = 800)
     {
         bool cyrillic = Models.Lang.IsMongolian;
@@ -142,7 +122,6 @@ internal static class Theme
             : Get(family, px, FontStyle.Bold);
     }
 
-    // ---- Measuring --------------------------------------------------------
     private static readonly Bitmap MeasureBitmap = new(1, 1);
     private static readonly Graphics MeasureGraphics = CreateMeasureGraphics();
 
@@ -153,15 +132,12 @@ internal static class Theme
         return g;
     }
 
-    /// <summary>Width of a single line of text, in design px.</summary>
     public static float TextW(string text, Font font) =>
         MeasureGraphics.MeasureString(text, font, PointF.Empty, StringFormat.GenericTypographic).Width / Scale;
 
-    /// <summary>Height of text wrapped to <paramref name="w"/>, in design px.</summary>
     public static float TextH(string text, Font font, float w) =>
         MeasureGraphics.MeasureString(text, font, new SizeF(F(w), 100000), StringFormat.GenericTypographic).Height / Scale;
 
-    /// <summary>The font at size <paramref name="px"/>, or smaller if the text wouldn't fit in <paramref name="w"/>.</summary>
     public static Font FitText(string text, Func<float, Font> font, float px, float w)
     {
         float textW = TextW(text, font(px));

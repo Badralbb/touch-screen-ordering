@@ -1,28 +1,19 @@
 namespace TouchScreenOrdering.Models;
 
-/// <summary>
-/// The menu, in the current language (<see cref="Lang"/>). At startup the app replaces it with the menu
-/// from the database (<see cref="Load"/>); the built-in menu below is the design's sample menu, used for
-/// --screenshots. Values in [brackets] are placeholders the design left open. Prices are in tugrug.
-/// </summary>
 internal static class Catalog
 {
-    // The menu in both languages, as loaded. The lists below are this menu in the current language.
     private static MenuData _source = BuiltIn();
 
     public static IReadOnlyList<Category> Categories { get; private set; } = [];
     public static IReadOnlyList<Dish> Dishes { get; private set; } = [];
 
-    /// <summary>"Complete your meal" suggestions on the order screen.</summary>
     public static IReadOnlyList<string> UpsellIds { get; private set; } = [];
 
     public static IReadOnlyList<SizeOption> Sizes { get; private set; } = [];
     public static IReadOnlyList<ExtraOption> Extras { get; private set; } = [];
 
-    /// <summary>Tax rate as a fraction (0.10 = 10%). Comes from the Settings table.</summary>
     public static decimal TaxRate { get; private set; } = 0.10m;
 
-    // Dish order inside each category (DishCategories.SortOrder). Empty = use Dishes order.
     private static IReadOnlyDictionary<string, IReadOnlyList<string>> _categoryOrder =
         new Dictionary<string, IReadOnlyList<string>>();
 
@@ -42,7 +33,6 @@ internal static class Catalog
         return Dishes.Where(d => d.Categories.Contains(categoryId));
     }
 
-    /// <summary>Replaces the whole menu (e.g. with the one loaded from the database).</summary>
     public static void Load(MenuData menu)
     {
         if (menu.Categories.Count == 0 || menu.Dishes.Count == 0 || menu.Sizes.Count == 0)
@@ -52,14 +42,9 @@ internal static class Catalog
         _source = menu;
         ApplyLanguage();
 
-        // Start fetching the dish photos now, so they're ready by the time the menu is opened.
         Ui.DishPhotos.Preload(Dishes);
     }
 
-    /// <summary>
-    /// Rebuilds the menu lists in the current language: names, descriptions and tags switch to their
-    /// Mongolian wording where the menu has one, and stay English where it doesn't.
-    /// </summary>
     public static void ApplyLanguage()
     {
         var menu = _source;
@@ -70,7 +55,6 @@ internal static class Catalog
         {
             Name = Lang.Pick(d.Name, d.NameMn),
             Description = Lang.Pick(d.Description, d.DescriptionMn),
-            // Don't show an English long description under a Mongolian name and short description.
             LongDescription = mn && !string.IsNullOrWhiteSpace(d.LongDescriptionMn) ? d.LongDescriptionMn
                 : mn && !string.IsNullOrWhiteSpace(d.DescriptionMn) ? null
                 : d.LongDescription,
@@ -84,7 +68,6 @@ internal static class Catalog
         _categoryOrder = menu.CategoryOrder;
     }
 
-    /// <summary>The design's sample menu (same as Database/02_seed_menu.sql).</summary>
     private static MenuData BuiltIn() => new(
         Categories:
         [
@@ -144,7 +127,6 @@ internal static class Catalog
         CategoryOrder: new Dictionary<string, IReadOnlyList<string>>());
 }
 
-/// <summary>A complete menu in both languages, as loaded from the database.</summary>
 internal sealed record MenuData(
     IReadOnlyList<Category> Categories,
     IReadOnlyList<Dish> Dishes,

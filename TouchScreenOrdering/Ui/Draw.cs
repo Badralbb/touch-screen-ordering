@@ -3,7 +3,6 @@ using System.Drawing.Text;
 
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>GDI+ drawing helpers. All coordinates here are device pixels.</summary>
 internal static class Draw
 {
     public static void Prepare(Graphics g)
@@ -46,10 +45,6 @@ internal static class Draw
         g.FillPath(brush, path);
     }
 
-    /// <summary>
-    /// A soft drop shadow under a rounded rectangle, faked with stacked translucent layers
-    /// (GDI+ has no blur). <paramref name="blur"/> and <paramref name="offsetY"/> are device px.
-    /// </summary>
     public static void Shadow(Graphics g, RectangleF r, float radius, float blur, float offsetY, int alpha)
     {
         int steps = Math.Clamp((int)(blur / 1.5f), 4, 18);
@@ -64,7 +59,6 @@ internal static class Draw
         }
     }
 
-    /// <summary>Shadow presets: 1 = resting card, 2 = raised button, 3 = floating panel.</summary>
     public static void Elevation(Graphics g, RectangleF r, float radius, int level)
     {
         switch (level)
@@ -95,7 +89,7 @@ internal static class Draw
         if (wrap)
         {
             format.FormatFlags &= ~StringFormatFlags.NoWrap;
-            format.Trimming = StringTrimming.EllipsisWord; // "…" when there's more text than room
+            format.Trimming = StringTrimming.EllipsisWord;
         }
         else
         {
@@ -109,7 +103,6 @@ internal static class Draw
     private static float Measure(Graphics g, string text, Font font) =>
         g.MeasureString(text, font, PointF.Empty, StringFormat.GenericTypographic).Width;
 
-    /// <summary>An icon and a line of text side by side, centered in <paramref name="r"/>.</summary>
     public static void IconText(Graphics g, RectangleF r, Glyph? glyph, float iconSize, float stroke,
         string text, Font font, Color color, float gap, bool iconAfter = false)
     {
@@ -126,7 +119,6 @@ internal static class Draw
         Text(g, text, font, color, new RectangleF(textX, r.Y, tw + 4, r.Height));
     }
 
-    /// <summary>An icon stacked over a line of text, centered in <paramref name="r"/>.</summary>
     public static void IconAboveText(Graphics g, RectangleF r, Glyph glyph, float iconSize, float stroke, Color iconColor,
         string text, Font font, Color textColor, float gap)
     {

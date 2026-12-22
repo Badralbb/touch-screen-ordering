@@ -4,18 +4,12 @@ using TouchScreenOrdering.Models;
 
 namespace TouchScreenOrdering.Data;
 
-/// <summary>
-/// Reads the menu (only active categories and available dishes) from the database, with the Mongolian
-/// wording from the *Mn columns. A database that doesn't have those columns yet (see
-/// Database/01_create_tables.sql) still loads: its menu is then shown in English in both languages.
-/// </summary>
 internal static class MenuRepository
 {
     private const string HasMongolianSql = "SELECT COL_LENGTH(N'dbo.Dishes', N'NameMn');";
 
     private static string MenuSql(bool mongolian)
     {
-        // Column or a NULL stand-in, so the readers below always see the same shape.
         string Mn(string column) => mongolian ? column : "CAST(NULL AS NVARCHAR(10))";
 
         return $"""
@@ -68,7 +62,6 @@ internal static class MenuRepository
         while (r.Read())
             categories.Add(new Category(r.GetString(0), r.GetString(1), Text(2)));
 
-        // Dishes are finished below, once we know which categories each one is in.
         var rawDishes = new List<Dish>();
         r.NextResult();
         while (r.Read())

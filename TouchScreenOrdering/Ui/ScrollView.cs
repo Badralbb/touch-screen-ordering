@@ -1,9 +1,5 @@
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>
-/// A vertical, touch-friendly scroll area without scrollbars: drag (finger or mouse)
-/// or use the mouse wheel. A drag never counts as a tap on the item under the finger.
-/// </summary>
 internal sealed class ScrollView : Control
 {
     private int _offset;
@@ -23,12 +19,10 @@ internal sealed class ScrollView : Control
         Hook(Content);
     }
 
-    /// <summary>Put scrolling content here (design px coordinates, origin at the top-left of the view).</summary>
     public Tile Content { get; }
 
     public bool Dragging { get; private set; }
 
-    /// <summary>How far down it is scrolled, in design px (so it survives a change of scale).</summary>
     public float DesignOffset { get; private set; }
 
     public static bool IsDragging(Control control)
@@ -39,7 +33,6 @@ internal sealed class ScrollView : Control
         return false;
     }
 
-    /// <summary>Removes all content (controls and painted items).</summary>
     public void Clear()
     {
         foreach (var child in Content.Controls.Cast<Control>().ToList())

@@ -4,10 +4,6 @@ using static TouchScreenOrdering.Ui.Theme;
 
 namespace TouchScreenOrdering.Screens;
 
-/// <summary>
-/// 3 · Customize item — size, extras, quantity. The photo is on top (portrait) or on the left
-/// (landscape); the choices scroll when they don't fit, the quantity bar always stays visible.
-/// </summary>
 internal sealed class ItemScreen : ScreenBase
 {
     private readonly Dish _dish;
@@ -29,7 +25,7 @@ internal sealed class ItemScreen : ScreenBase
         _size = editing?.SizeId ?? Catalog.DefaultSizeId;
         _extras = editing != null
             ? new HashSet<string>(editing.ExtraIds)
-            : new HashSet<string>(); // nothing pre-selected: extras are the customer's choice
+            : new HashSet<string>();
         _qty = editing?.Qty ?? 1;
         Build();
     }
@@ -38,7 +34,6 @@ internal sealed class ItemScreen : ScreenBase
     {
         float scroll = _body?.DesignOffset ?? 0;
 
-        // Photo + back
         float photoW = Wide ? W * 0.42f : W;
         float photoH = Wide ? H : Math.Min(600, H * 0.3125f);
         var photo = this.Panel(0, 0, photoW, photoH, Surface);
@@ -47,14 +42,12 @@ internal sealed class ItemScreen : ScreenBase
         if (!string.IsNullOrEmpty(_dish.Tag))
             photo.Pill(_dish.Tag, Body(24, 700), White, Ink, 64, photoH - 84, 52, 22);
 
-        // Everything else goes in the area below / beside the photo
         float left = Wide ? photoW : 0, top = Wide ? 0 : photoH;
         float areaW = W - left, barY = H - 194;
         _body = this.Place(new ScrollView(White), left, top, areaW, barY - top);
         _body.SetContentHeight(BuildChoices(_body.Content, areaW - 128));
         _body.ScrollTo(S(scroll));
 
-        // Bottom bar: quantity + add
         this.Box(left, barY, areaW, 2, Divider);
         _stepper = this.Panel(left + 64, barY + 34, 280, 112, Surface, 56);
         _stepper.Button(12, 12, 88, 88, White, 44, () => SetQty(_qty - 1)).CenterIcon(Glyph.Minus, 36, Ink, 2.5f);
@@ -64,17 +57,14 @@ internal sealed class ItemScreen : ScreenBase
         float addW = areaW - 128 - 308;
         _addButton = this.Button(left + 372, barY + 34, addW, 112, Accent, 56, AddToOrder).Raised(2);
         string add = State.EditingLine != null ? Lang.T("Update order", "Шинэчлэх") : Lang.T("Add to order", "Захиалгад нэмэх");
-        // 190 = room for a long total ("1,000,000₮") on the right.
         _addButton.Label(add, FitText(add, px => Body(px, 700), 34, addW - 96 - 190), White, 48, 56, addW - 96);
         _totalText = _addButton.Label("", Body(34, 700), White, 48, 56, addW - 96, StringAlignment.Far);
 
         UpdateSelection();
     }
 
-    /// <summary>Name, description, sizes and extras, top to bottom. Returns the height used.</summary>
     private float BuildChoices(Tile c, float w)
     {
-        // Name, price, description
         string price = Money.Format(_dish.Price);
         float nameW = w - TextW(price, Body(40, 700)) - 32;
         c.Label(_dish.Name, FitText(_dish.Name, px => Display(px), 64, nameW), Ink, 64, 86, nameW);
@@ -83,7 +73,6 @@ internal sealed class ItemScreen : ScreenBase
         float descriptionH = Math.Max(80, TextH(description, Body(28), w));
         c.Paragraph(description, Body(28), Muted, 64, 137, w, descriptionH + 4);
 
-        // Chips
         float y = 137 + descriptionH + 15;
         var chipFont = Body(22, 600);
         float cx = 64;
@@ -106,7 +95,6 @@ internal sealed class ItemScreen : ScreenBase
         }
         y += 50;
 
-        // Size
         c.Label(Lang.T("Choose a size", "Хэмжээ сонгох"), Body(32, 700), Ink, 64, y + 60, w);
         y += 100;
         _sizeTiles.Clear();
@@ -144,7 +132,6 @@ internal sealed class ItemScreen : ScreenBase
         }
         y += (Catalog.Sizes.Count + perRow - 1) / perRow * 152 - 20;
 
-        // Extras (only for dishes that take them)
         _extraTiles.Clear();
         if (_dish.HasExtras && Catalog.Extras.Count > 0)
         {

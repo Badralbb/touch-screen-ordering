@@ -20,9 +20,9 @@ internal sealed record Dish(
     bool HasExtras,
     string? LongDescription = null,
     string? Allergens = null,
-    string? ImagePath = null, // photo: a web address or file path (Dishes.ImagePath)
-    bool Highlight = false,   // "Best seller": gets the accent-colored tag
-    string? NameMn = null,    // Mongolian wording; null = show the English
+    string? ImagePath = null,
+    bool Highlight = false,
+    string? NameMn = null,
     string? DescriptionMn = null,
     string? LongDescriptionMn = null,
     string? AllergensMn = null,
@@ -46,6 +46,5 @@ internal sealed class CartLine
 
 internal static class Money
 {
-    /// <summary>Mongolian tugrug: whole numbers with thousands separators, e.g. "18,900₮".</summary>
     public static string Format(decimal value) => value.ToString("#,0", CultureInfo.InvariantCulture) + "₮";
 }

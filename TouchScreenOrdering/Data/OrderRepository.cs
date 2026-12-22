@@ -4,7 +4,6 @@ using TouchScreenOrdering.Models;
 
 namespace TouchScreenOrdering.Data;
 
-/// <summary>A snapshot of the cart, taken on the UI thread, ready to be saved.</summary>
 internal sealed record OrderDraft(
     DineOption Dine,
     decimal Subtotal,
@@ -25,16 +24,13 @@ internal sealed record OrderDraftLine(
     string DishId, string Name, string SizeId, string Detail, decimal UnitPrice, int Qty,
     IReadOnlyList<ExtraOption> Extras);
 
-/// <summary>Saves orders: one Orders row, its OrderLines and OrderLineExtras, all in one transaction.</summary>
 internal static class OrderRepository
 {
-    /// <summary>Saves the order and returns the customer-facing order number from the database.</summary>
     public static int Save(OrderDraft order)
     {
         using var conn = Db.Open();
         using var tx = conn.BeginTransaction();
 
-        // Pay-at-counter orders aren't paid yet.
         string status = order.PaymentMethod == "counter" ? "AwaitingPayment" : "Paid";
 
         int orderId, orderNumber;

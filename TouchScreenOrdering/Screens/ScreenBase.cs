@@ -13,18 +13,12 @@ internal enum ScreenId
     Done,
 }
 
-/// <summary>Shared order state plus navigation, handed to every screen.</summary>
 internal sealed class KioskContext
 {
     public AppState State { get; } = new();
     public Action<ScreenId> Go { get; set; } = _ => { };
 }
 
-/// <summary>
-/// A kiosk screen that fills the window. <see cref="Build"/> lays it out for the current size
-/// (<see cref="Theme.W"/> × <see cref="Theme.H"/> design px, <see cref="Theme.Wide"/> = landscape) and runs
-/// again whenever the window is resized, so anything the customer chose must live in fields, not in controls.
-/// </summary>
 internal abstract class ScreenBase : Tile
 {
     protected ScreenBase(KioskContext kiosk, Color background)
@@ -38,10 +32,8 @@ internal abstract class ScreenBase : Tile
     protected KioskContext Kiosk { get; }
     protected AppState State => Kiosk.State;
 
-    /// <summary>Creates all controls and painters. Called at the end of each screen's constructor.</summary>
     protected abstract void Build();
 
-    /// <summary>Lays the screen out again after <see cref="Theme.FitTo"/> changed the size.</summary>
     public void Relayout()
     {
         SuspendLayout();
@@ -54,7 +46,6 @@ internal abstract class ScreenBase : Tile
         Invalidate(true);
     }
 
-    /// <summary>Header used by the order and payment screens: round back button + title.</summary>
     protected void BackHeader(string title, ScreenId back)
     {
         this.Button(40, 24, 80, 80, Theme.Surface, 40, () => Kiosk.Go(back))

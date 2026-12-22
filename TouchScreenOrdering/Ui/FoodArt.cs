@@ -3,13 +3,8 @@ using TouchScreenOrdering.Models;
 
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>
-/// Dish pictures. The dish's photo (<see cref="DishPhotos"/>, from <c>Dishes.ImagePath</c>) is shown when it has one;
-/// otherwise an illustrated stand-in is drawn: a category-colored gradient with soft circles and a large food icon.
-/// </summary>
 internal static class FoodArt
 {
-    /// <summary>The category that decides a dish's color and icon ("popular" is skipped).</summary>
     public static string CategoryOf(Dish dish) =>
         dish.Categories.FirstOrDefault(c => c != "popular") ?? "popular";
 
@@ -23,10 +18,6 @@ internal static class FoodArt
         _ => Glyph.Flame,
     };
 
-    /// <summary>
-    /// Paints the art into <paramref name="r"/> (device px), clipped to <paramref name="clip"/> if given.
-    /// When <paramref name="dishId"/> has a photo it fills the area (cropped to fit); otherwise the illustration is drawn.
-    /// </summary>
     public static void Paint(Graphics g, RectangleF r, string categoryId, float iconSize, GraphicsPath? clip = null,
         float radius = 0, string? dishId = null)
     {
@@ -39,7 +30,6 @@ internal static class FoodArt
 
         if (dishId != null && DishPhotos.For(dishId) is { } photo)
         {
-            // "Cover" fit: scale to fill the area and crop the overflow, keeping the center.
             float scale = Math.Max(r.Width / photo.Width, r.Height / photo.Height);
             float srcW = r.Width / scale, srcH = r.Height / scale;
             var src = new RectangleF((photo.Width - srcW) / 2f, (photo.Height - srcH) / 2f, srcW, srcH);
@@ -53,7 +43,6 @@ internal static class FoodArt
         using (var bg = new LinearGradientBrush(r, light, deep, 55f))
             g.FillRectangle(bg, r);
 
-        // Soft decorative circles
         float big = Math.Max(r.Width, r.Height);
         using (var glow = new SolidBrush(Color.FromArgb(70, Color.White)))
         {
@@ -68,7 +57,6 @@ internal static class FoodArt
             g.FillEllipse(dot, r.X + r.Width * 0.72f, r.Y + r.Height * 0.20f, d * 0.8f, d * 0.8f);
         }
 
-        // Icon on a light disc
         float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f;
         float disc = iconSize * 1.7f;
         using (var discBrush = new SolidBrush(Color.FromArgb(150, Color.White)))

@@ -2,9 +2,6 @@ namespace TouchScreenOrdering;
 
 internal static class Program
 {
-    /// <summary>
-    /// Starts the kiosk. Pass --kiosk to start full screen (F11 toggles, Esc leaves full screen).
-    /// </summary>
     [STAThread]
     private static void Main(string[] args)
     {
@@ -12,7 +9,6 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
-        // The kiosk starts in Mongolian; "--lang en" makes English the starting language instead.
         int lang = Array.FindIndex(args, a => a.Equals("--lang", StringComparison.OrdinalIgnoreCase));
         if (lang >= 0 && lang + 1 < args.Length)
         {
@@ -41,7 +37,6 @@ internal static class Program
             return;
         }
 
-        // The menu comes from the database (--screenshots above uses the built-in sample menu instead).
         if (!Data.MenuLoader.LoadAtStartup())
             return;
 

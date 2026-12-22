@@ -29,9 +29,6 @@ internal enum Glyph
     Clock,
 }
 
-/// <summary>
-/// Stroke icons drawn on a 24×24 grid (same shapes as the line icons in the design).
-/// </summary>
 internal static class Glyphs
 {
     public static void Draw(Graphics g, Glyph glyph, RectangleF r, Color color, float stroke)

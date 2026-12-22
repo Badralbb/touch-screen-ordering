@@ -4,11 +4,10 @@ using static TouchScreenOrdering.Ui.Theme;
 
 namespace TouchScreenOrdering.Screens;
 
-/// <summary>4 · Your order — lines with quantity, upsell, totals (below the list, or beside it in landscape).</summary>
 internal sealed class CartScreen : ScreenBase
 {
-    private const float LinePitch = 226; // 200 row + 2 divider + 24 gap
-    private const float SideW = 600;     // landscape: totals column
+    private const float LinePitch = 226;
+    private const float SideW = 600;
 
     private ScrollView? _list;
     private TextItem _subtotal = null!;
@@ -33,7 +32,6 @@ internal sealed class CartScreen : ScreenBase
 
         _list = this.Place(new ScrollView(White), 0, 130, ListW, Wide ? H - 130 : H - 377 - 130);
 
-        // Totals
         float x, y, w;
         if (Wide)
         {
@@ -56,7 +54,6 @@ internal sealed class CartScreen : ScreenBase
         this.Label(Lang.T("Total", "Нийт"), totalFont, Ink, tx, y + 142, tw);
         _total = this.Label("", totalFont, Ink, tx, y + 142, tw, StringAlignment.Far);
 
-        // Actions: side by side, or stacked at the bottom of the totals column
         var moreFont = Body(30, 700);
         string addMore = Lang.T("Add more", "Нэмж захиалах");
         float moreW = Wide ? w : 44 + TextW(addMore, moreFont) + 44;
@@ -88,8 +85,6 @@ internal sealed class CartScreen : ScreenBase
             c.Art(lineDish != null ? FoodArt.CategoryOf(lineDish) : "popular", 64, y + 24, 152, 152, 60, radius: 28,
                 dishId: line.DishId);
 
-            // The text stops before the − / + buttons. A long list of extras takes a second line,
-            // and the name and Edit button move apart to make room for it.
             string price = Money.Format(line.LineTotal);
             float nameW = right - TextW(price, Body(32, 700)) - 24 - 244;
             float detailW = right - 200 - 24 - 244;
@@ -128,7 +123,6 @@ internal sealed class CartScreen : ScreenBase
             sy = 32 + lines.Count * LinePitch - 24 + 40;
         }
 
-        // Complete your meal
         int count = Catalog.UpsellIds.Count;
         if (count > 0)
         {
@@ -166,7 +160,6 @@ internal sealed class CartScreen : ScreenBase
         Invalidate();
     }
 
-    // List rebuilds run after the click finishes, since they dispose the tapped button.
     private void Rebuild() => BeginInvoke(new Action(() =>
     {
         BuildList(_list!);

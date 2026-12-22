@@ -4,7 +4,6 @@ using static TouchScreenOrdering.Ui.Theme;
 
 namespace TouchScreenOrdering.Screens;
 
-/// <summary>6 · Order confirmed — order number, then resets to the welcome screen.</summary>
 internal sealed class DoneScreen : ScreenBase
 {
     private const int ResetSeconds = 20;
@@ -34,7 +33,6 @@ internal sealed class DoneScreen : ScreenBase
 
         if (Wide)
         {
-            // Message on the left, order number on the right
             float cardW = Math.Min(952, W - 64 * 3 - 560);
             float textW = W - 64 * 3 - cardW;
             float y = (buttonY - 560) / 2;
@@ -44,7 +42,6 @@ internal sealed class DoneScreen : ScreenBase
         }
         else
         {
-            // Low portrait screens: everything moves up so the last line stays clear of the button
             float up = Math.Max(0, 1450 + 50 - buttonY);
             Message(64, 160 - up, W - 128);
             NumberCard(64, 734 - up, W - 128);
@@ -57,7 +54,6 @@ internal sealed class DoneScreen : ScreenBase
         UpdateCountdown();
     }
 
-    /// <summary>Check mark, "Thank you!" and the line below it.</summary>
     private void Message(float x, float y, float w)
     {
         float cx = x + w / 2;

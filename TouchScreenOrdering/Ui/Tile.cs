@@ -2,11 +2,6 @@ using System.ComponentModel;
 
 namespace TouchScreenOrdering.Ui;
 
-/// <summary>
-/// The basic building block: a rounded, owner-drawn surface that can hold child controls,
-/// paint its own text/icons (<see cref="Draws"/>) and act as a touch button.
-/// Radius and border width are in design px.
-/// </summary>
 internal class Tile : Control
 {
     private bool _pressed;
@@ -34,17 +29,11 @@ internal class Tile : Control
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public float BorderWidth { get; set; }
 
-    /// <summary>
-    /// Drop shadow level (0 = none, 1 = card, 2 = raised, 3 = floating). The shadow is painted
-    /// by the parent tile, because a control can't draw outside its own bounds.
-    /// </summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public int Elevation { get; set; }
 
-    /// <summary>Painters run in order, after the fill and before the border.</summary>
     public List<Action<Graphics>> Draws { get; } = new();
 
-    /// <summary>When true the tile shows press feedback and raises Click.</summary>
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     public bool Interactive
     {
@@ -71,7 +60,6 @@ internal class Tile : Control
         foreach (var paint in Draws)
             paint(g);
 
-        // Shadows of raised children, painted underneath them.
         foreach (Control child in Controls)
             if (child is Tile { Elevation: > 0, Visible: true } t)
                 Draw.Elevation(g, t.Bounds, Theme.F(t.Radius), t.Elevation);
@@ -83,7 +71,6 @@ internal class Tile : Control
             Draw.FillRound(g, r, radius, PressOverlay);
     }
 
-    /// <summary>Darkens light tiles and lightens dark ones, so the press is visible on both.</summary>
     private Color PressOverlay =>
         Fill.A > 0 && Fill.GetBrightness() < 0.35f ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(28, 60, 30, 10);
 

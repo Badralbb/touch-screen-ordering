@@ -3,13 +3,6 @@ using Microsoft.Data.SqlClient;
 
 namespace TouchScreenOrdering
 {
-    /// <summary>
-    /// Opens connections to the kiosk database. The connection string is NOT kept in code.
-    /// It is read from the first of these that has one:
-    ///   1. the TOUCHSCREEN_DB environment variable
-    ///   2. appsettings.Local.json next to the exe (your real / cloud settings, never committed to Git)
-    ///   3. appsettings.json next to the exe (safe defaults: the local SQL Server)
-    /// </summary>
     public static class Db
     {
         public const string EnvironmentVariable = "TOUCHSCREEN_DB";
@@ -25,7 +18,6 @@ namespace TouchScreenOrdering
             return conn;
         }
 
-        /// <summary>Connects and reports where it landed, or why it failed. Run the app with --test-db.</summary>
         public static string Test()
         {
             var csb = new SqlConnectionStringBuilder(ConnectionString);

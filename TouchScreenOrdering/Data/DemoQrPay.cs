@@ -5,14 +5,6 @@ using System.Text;
 
 namespace TouchScreenOrdering.Data;
 
-/// <summary>
-/// DEMO payment: no money moves and QPay is not contacted. The kiosk shows a QR code holding a link
-/// to itself (http://kiosk-address:5080/pay/code); as soon as a phone opens that link the order
-/// counts as paid. The phone must be on the same network as the kiosk, and Windows Firewall must allow
-/// incoming connections to the kiosk app on this port.
-/// Replace this with the real QPay invoice API (create invoice, show its QR, check payment) before
-/// taking real payments.
-/// </summary>
 internal static class DemoQrPay
 {
     public const int Port = 5080;
@@ -20,16 +12,10 @@ internal static class DemoQrPay
     private static readonly object Gate = new();
     private static TcpListener? _listener;
 
-    // One entry per QR code that is on screen and not scanned yet.
     private static readonly ConcurrentDictionary<string, TaskCompletionSource<bool>> Waiting = new();
 
-    /// <summary>One QR code shown to a customer.</summary>
-    /// <param name="Url">The link to put in the QR code.</param>
-    /// <param name="Scanned">Completes when a phone opens the link; is cancelled by <paramref name="Cancel"/>.</param>
-    /// <param name="Cancel">Stops waiting and makes the code useless (customer went back).</param>
     public sealed record Session(string Url, Task Scanned, Action Cancel);
 
-    /// <summary>Starts waiting for a scan. Throws if the kiosk can't listen on <see cref="Port"/>.</summary>
     public static Session Begin()
     {
         EnsureListening();
@@ -69,13 +55,12 @@ internal static class DemoQrPay
             }
             catch (Exception)
             {
-                return; // listener stopped (app closing)
+                return;
             }
             _ = Handle(client);
         }
     }
 
-    /// <summary>Answers one tiny HTTP request: "GET /pay/code" marks that code as scanned.</summary>
     private static async Task Handle(TcpClient client)
     {
         using (client)
@@ -94,10 +79,9 @@ internal static class DemoQrPay
                         break;
                     length += read;
                     if (Encoding.ASCII.GetString(buffer, 0, length).Contains("\r\n"))
-                        break; // the first line is all we need
+                        break;
                 }
 
-                // "GET /pay/1a2b3c4d5e6f HTTP/1.1"
                 string[] request = Encoding.ASCII.GetString(buffer, 0, length).Split('\r', '\n')[0].Split(' ');
                 bool paid = request.Length >= 2
                             && request[0] == "GET"
@@ -117,12 +101,10 @@ internal static class DemoQrPay
             }
             catch (Exception)
             {
-                // A phone that hangs up early or sends nonsense: nothing to do.
             }
         }
     }
 
-    /// <summary>What the customer sees on their phone after scanning.</summary>
     private static string Page(bool paid)
     {
         string mark = paid ? "&#10003;" : "!";
@@ -141,12 +123,10 @@ internal static class DemoQrPay
                "<p style=\"margin-top:40px;font-weight:700\">Grill House</p></div></body></html>";
     }
 
-    /// <summary>The kiosk's address on its network: the one it uses to reach the internet.</summary>
     private static string LocalAddress()
     {
         try
         {
-            // "Connecting" a UDP socket sends nothing; it only makes Windows pick the outgoing network card.
             using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             probe.Connect("8.8.8.8", 53);
             if (probe.LocalEndPoint is IPEndPoint local)
@@ -154,7 +134,6 @@ internal static class DemoQrPay
         }
         catch (Exception)
         {
-            // No route to the internet: fall through to any address this PC has.
         }
 
         return Dns.GetHostAddresses(Dns.GetHostName())

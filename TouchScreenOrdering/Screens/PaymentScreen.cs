@@ -7,17 +7,13 @@ using static TouchScreenOrdering.Ui.Theme;
 
 namespace TouchScreenOrdering.Screens;
 
-/// <summary>
-/// 5 · Payment — the amount and the QPay option. Tapping it shows a QR code; the order is saved as paid
-/// as soon as a phone scans it. This is a DEMO: no money moves (see <see cref="DemoQrPay"/>).
-/// </summary>
 internal sealed class PaymentScreen : ScreenBase
 {
-    private DemoQrPay.Session? _qr;   // the QR code on screen, while waiting for a scan
+    private DemoQrPay.Session? _qr;
     private bool[,] _qrModules = new bool[0, 0];
     private Tile? _qrView;
     private List<Control> _hidden = [];
-    private bool _sending;            // the order is being saved
+    private bool _sending;
     private Tile? _sendingView;
 
     public PaymentScreen(KioskContext kiosk) : base(kiosk, White) => Build();
@@ -26,7 +22,6 @@ internal sealed class PaymentScreen : ScreenBase
     {
         BackHeader(Lang.T("Payment", "Төлбөр"), ScreenId.Cart);
 
-        // Portrait: amount above the payment option. Landscape: side by side, in the middle of the screen.
         float colW = Wide ? (W - 64 * 3) / 2 : W - 128;
         float top = Wide ? 130 + (H - 130 - 310) / 2 : 170;
         float x = Wide ? 64 + colW + 64 : 64, y = Wide ? top : 504;
@@ -49,16 +44,12 @@ internal sealed class PaymentScreen : ScreenBase
         tile.Label(hint, FitText(hint, px => Body(px), 26, colW - 332), Color.FromArgb(225, White), 216, 140.5f, colW - 332);
         tile.Icon(Glyph.ArrowRight, colW - 48 - 40, 90, 40, White, 2.25f);
 
-        // After a resize: put back whatever was covering the screen.
         if (_qr != null)
             BuildQrView();
         else if (_sending)
             BuildSendingView();
     }
 
-    // ---- QR code ----------------------------------------------------------
-
-    /// <summary>Shows the QR code and waits for it to be scanned (also used by --screenshots).</summary>
     internal async void ShowQr()
     {
         if (_qr != null || _sending || State.ItemCount == 0)
@@ -84,11 +75,11 @@ internal sealed class PaymentScreen : ScreenBase
 
         try
         {
-            await qr.Scanned; // a phone opened the link in the QR code
+            await qr.Scanned;
         }
         catch (OperationCanceledException)
         {
-            return; // the customer went back
+            return;
         }
 
         if (IsDisposed || _qr != qr)
@@ -97,12 +88,10 @@ internal sealed class PaymentScreen : ScreenBase
         Pay("qpay");
     }
 
-    /// <summary>Covers the screen with the QR code, the amount and a cancel button.</summary>
     private void BuildQrView()
     {
         var view = this.Panel(0, 0, W, H, White);
 
-        // Portrait: one column. Landscape: code on the left, text and cancel button on the right.
         float x, w, title, qrX, qrY, qrSize, amount, cancel;
         if (Wide)
         {
@@ -147,7 +136,6 @@ internal sealed class PaymentScreen : ScreenBase
         view.Button(x, cancel, w, 112, Color.Transparent, 56, CloseQr, Ink, 2)
             .IconText(null, 0, 0, Lang.T("Cancel", "Болих"), Body(34, 700), Ink, 0);
 
-        // Hide the buttons underneath, so nothing behind the QR code can show through or be tapped.
         _hidden = Controls.Cast<Control>().Where(c => c != view).ToList();
         foreach (var control in _hidden)
             control.Visible = false;
@@ -155,7 +143,6 @@ internal sealed class PaymentScreen : ScreenBase
         _qrView = view;
     }
 
-    /// <summary>Takes the QR code off the screen; a code that wasn't scanned stops working.</summary>
     private void CloseQr()
     {
         _qr?.Cancel();
@@ -172,7 +159,7 @@ internal sealed class PaymentScreen : ScreenBase
     {
         using var generator = new QRCodeGenerator();
         using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
-        int n = data.ModuleMatrix.Count; // includes the white margin around the code
+        int n = data.ModuleMatrix.Count;
         var modules = new bool[n, n];
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -180,7 +167,6 @@ internal sealed class PaymentScreen : ScreenBase
         return modules;
     }
 
-    /// <summary>Draws the code with whole-pixel squares, so phone cameras read it easily.</summary>
     private static void PaintQr(Graphics g, bool[,] modules, RectangleF area)
     {
         int n = modules.GetLength(0);
@@ -198,8 +184,6 @@ internal sealed class PaymentScreen : ScreenBase
                     g.FillRectangle(dark, left + x * cell, top + y * cell, cell, cell);
         g.Restore(state);
     }
-
-    // ---- Saving the order -------------------------------------------------
 
     private async void Pay(string method)
     {
@@ -232,7 +216,6 @@ internal sealed class PaymentScreen : ScreenBase
         }
     }
 
-    /// <summary>Covers the screen while the order is being saved, so nothing can be tapped twice.</summary>
     private void BuildSendingView()
     {
         var view = this.Panel(0, 0, W, H, White);
@@ -250,7 +233,7 @@ internal sealed class PaymentScreen : ScreenBase
     protected override void Dispose(bool disposing)
     {
         if (disposing)
-            _qr?.Cancel(); // leaving the screen: the QR code must not pay for anything any more
+            _qr?.Cancel();
         base.Dispose(disposing);
     }
 }
